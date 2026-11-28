@@ -55,6 +55,7 @@ const Terms = () => (
       <li>Revkeeper è gratuito, offerto da {OWNER} "così com'è", senza garanzie di funzionamento continuo.</li>
       <li>Scadenze e intervalli di manutenzione sono indicativi: non sostituiscono il libretto di uso e manutenzione, i documenti ufficiali né il parere di un meccanico. Controlla sempre le date di assicurazione, bollo e revisione.</li>
       <li>I dati tecnici del catalogo vengono da registri pubblici e documentazione dei costruttori, elaborati e aggregati per modello, senza garanzia di esattezza. Nessuna fonte partecipa a Revkeeper né lo sostiene. Marchi e nomi dei modelli appartengono ai rispettivi proprietari.</li>
+      <li>Revkeeper (codice, design, testi, icone e nome) è di {OWNER}, tutti i diritti riservati: non si può copiare né riusare per altre app.</li>
       <li>Sei responsabile dei contenuti che carichi (foto, PDF): non caricare dati di altre persone senza averne diritto.</li>
       <li>Il servizio può cambiare o chiudere: in caso di chiusura avvisiamo con almeno 30 giorni di anticipo, per darti il tempo di scaricare i tuoi dati da Account.</li>
       <li>Per l'uso dei dati personali vale l'<a className="underline" href="/privacy">informativa privacy</a>. Contatto: <Mail />.</li>
