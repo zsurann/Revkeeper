@@ -149,8 +149,10 @@ export const Services = ({ bike, km, items, labels, services, readings, onChange
   const years = serviceYears(services)
   const usedItems = items.filter((i) => services.some((s) => s.itemIds.includes(i.id)))
   const stopPrint = useCallback(() => setPrinting(false), [])
-  const openNew = () => { setEditing(undefined); setOpen(true) }
-  const close = () => { setOpen(false); setTimeout(() => { setDone(undefined); setEditing(undefined) }, 250) }
+  // Lo stato si azzera all'apertura, non dopo la chiusura: un timer avrebbe svuotato un foglio riaperto subito
+  const openSheet = (s?: Service) => { setEditing(s); setDone(undefined); setOpen(true) }
+  const openNew = () => openSheet()
+  const close = () => setOpen(false)
   const reset = () => { setQ(''); setYear(''); setItemId('') }
   return (
     <>
@@ -204,7 +206,7 @@ export const Services = ({ bike, km, items, labels, services, readings, onChange
                     key={s.id}
                     s={s}
                     label={label}
-                    onEdit={() => { setEditing(s); setOpen(true) }}
+                    onEdit={() => openSheet(s)}
                     onRemove={() => void remove('services', s.id).then(() => { toast('Intervento eliminato', { kind: 'info' }); onChange() })}
                   />
                 ))}
