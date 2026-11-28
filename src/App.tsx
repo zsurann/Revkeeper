@@ -1,6 +1,6 @@
 import { AnimatePresence, LayoutGroup, LazyMotion, m, MotionConfig } from 'motion/react'
 import { ChevronDown, FileText, Gauge, NotebookPen, Settings2, UserRound, Warehouse, WifiOff, Wrench, type LucideIcon } from 'lucide-react'
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Dashboard, DashboardSkeleton, type DocRow, type Row } from './Dashboard'
 import { startAutoSync } from './sync'
 import { findDuplicateBikes, getMeta, itemLabels, listBikes, listByBike, mergeBikes, save } from './db'
@@ -119,13 +119,8 @@ export const App = () => (
   </LazyMotion>
 )
 
-type PageDir = 'tab' | 'push' | 'pop'
-// Entrata morbida senza rimbalzo, uscita breve: con mode="wait" ogni millisecondo d'uscita ritarda la schermata nuova
-const pageMotion = {
-  enter: (d: PageDir) => (d === 'tab' ? { opacity: 0, y: 10 } : { opacity: 0, x: d === 'push' ? 44 : -44 }),
-  show: { opacity: 1, x: 0, y: 0, transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] as const } },
-  leave: (d: PageDir) => ({ opacity: 0, x: d === 'push' ? -16 : d === 'pop' ? 16 : 0, transition: { duration: 0.09, ease: [0.4, 0, 1, 1] as const } }),
-}
+// 'none' alla prima apertura: nessuna animazione d'ingresso
+type PageDir = 'none' | 'tab' | 'push' | 'pop'
 
 const toTop = () => {
   scrollTo({ top: 0, behavior: 'instant' })
@@ -139,7 +134,7 @@ const Main = () => {
   const { view, tab } = stack[stack.length - 1]!
   // Direzione della transizione, come nelle app native: avanti scorre da destra, indietro da sinistra, schede in dissolvenza
   const pageKey = view === 'home' ? tab : view
-  const [motionNav, setMotionNav] = useState<{ key: string; depth: number; sub: boolean; dir: PageDir }>({ key: pageKey, depth: stack.length, sub: view !== 'home', dir: 'tab' })
+  const [motionNav, setMotionNav] = useState<{ key: string; depth: number; sub: boolean; dir: PageDir }>({ key: pageKey, depth: stack.length, sub: view !== 'home', dir: 'none' })
   if (motionNav.key !== pageKey) {
     const sub = view !== 'home'
     setMotionNav({ key: pageKey, depth: stack.length, sub, dir: !sub && !motionNav.sub ? 'tab' : stack.length >= motionNav.depth && sub ? 'push' : 'pop' })
@@ -165,7 +160,7 @@ const Main = () => {
   useEffect(() => void load(), [load])
   useEffect(() => watchSystemTheme(), [])
   // Ogni cambio di schermata riparte dall'alto (es. dopo aver salvato il modulo moto)
-  useEffect(toTop, [view, tab, bike?.id])
+  useLayoutEffect(toTop, [view, tab, bike?.id])
   // Cambio pagina: titolo della scheda e focus sul titolo della pagina, così lettori di schermo e tastiera ripartono da lì
   const firstPage = useRef(true)
   useEffect(() => {
@@ -397,15 +392,15 @@ const Main = () => {
             </div>
           )}
           <EdgeSwipeBack enabled={!inTabs && stack.length > 1 && edgeSwipe} onBack={goBack}>
-          <AnimatePresence mode="wait" initial={false} custom={motionNav.dir} onExitComplete={toTop}>
-            <m.div key={pageKey} custom={motionNav.dir} variants={pageMotion} initial="enter" animate="show" exit="leave">
+          {/* Ingresso in CSS, senza attendere l'uscita della pagina vecchia: se un'animazione JS si ferma (Safari su iPhone)
+              la pagina resta comunque visibile, invece di rimanere bianca */}
+            <div key={pageKey} className={motionNav.dir === 'none' ? undefined : `page-${motionNav.dir}`}>
               <Suspense fallback={<div className="mx-auto max-w-[480px] px-4 pt-2"><DashboardSkeleton /></div>}>
                 {inTabs ? (
                   <main className="mx-auto grid max-w-[480px] grid-cols-1 content-start gap-6 px-4 pb-32 pt-2 lg:max-w-[1100px] lg:px-10 lg:pb-16 lg:pt-8">{content}</main>
                 ) : content}
               </Suspense>
-            </m.div>
-          </AnimatePresence>
+            </div>
           </EdgeSwipeBack>
         </div>
       </div>
