@@ -1,6 +1,6 @@
 import { BarChart3, Cloud, Mail, Download, LogOut, Monitor, Moon, RefreshCw, Sun, Trash2, TriangleAlert } from 'lucide-react'
 import { AdminStats } from './AdminStats'
-import { EMAIL, mailto } from './contact'
+import { EMAIL, OWNER, mailto } from './contact'
 import { generatedAt as catalogDate } from './data/catalog/_brands.json'
 import { LegalLinks } from './Legal'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -228,6 +228,10 @@ export const Account = ({ onClose, onAccount }: { onClose: () => void; onAccount
         {EMAIL && <a href={mailto('Revkeeper: assistenza')} className={link}><Mail size={15} />Scrivici</a>}
         <LegalLinks />
       </div>
+      <p className="m-0 px-1 text-[12px] text-ink-3">
+        © 2026 {OWNER}. Tutti i diritti riservati: codice, design e nome non si possono copiare né riusare.{' '}
+        <a href="https://github.com/zsurann/Revkeeper/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">Licenza</a>
+      </p>
 
       <Sheet open={ask === 'stats'} onClose={() => setAsk(undefined)} title="Statistiche">
         {ask === 'stats' && <AdminStats />}

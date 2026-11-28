@@ -1,6 +1,6 @@
 import { m } from 'motion/react'
 import { Check, Trash2, TriangleAlert } from 'lucide-react'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from 'react'
 import { addReading, correctReading, KmBelowServiceError, KmDecreasingError, listByBike, remove } from './db'
 import type { Bike, OdometerReading, Service } from './domain/types'
 import { daysBetween } from './domain/due'
@@ -51,6 +51,11 @@ export const KmSheet = ({ open, bike, km, onClose, onSaved, onChange }: { open: 
     setServices(s.sort((a, b) => b.km - a.km || b.date.localeCompare(a.date)))
   }, [bike.id])
 
+  // Azzerato all'apertura, prima del disegno: un timer dopo la chiusura svuotava un foglio riaperto subito
+  useLayoutEffect(() => {
+    if (open) { setValue(''); setError(''); setDone(undefined); setConfirmBig(false) }
+  }, [open])
+
   useEffect(() => {
     if (open) void loadHistory()
   }, [open, km, loadHistory])
@@ -67,10 +72,7 @@ export const KmSheet = ({ open, bike, km, onClose, onSaved, onChange }: { open: 
   const lastDate = [...readings.map((r) => r.date), bike.startDate].sort().at(-1) ?? today()
   const isBigJump = diff > Math.max(3000, 1000 * Math.max(1, daysBetween(lastDate, today())))
 
-  const close = () => {
-    onClose()
-    setTimeout(() => { setValue(''); setError(''); setDone(undefined); setConfirmBig(false) }, 250)
-  }
+  const close = onClose
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (belowService) {

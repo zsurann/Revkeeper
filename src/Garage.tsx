@@ -79,8 +79,7 @@ export const Garage = ({ bikes, kms, activeId, onPick, onEdit, onDeleted, onAdd,
 
   const closeSheet = () => {
     if (busy) return
-    setTarget(undefined)
-    setTimeout(() => { setSummary(undefined); setStep(1); setError('') }, 250)
+    setTarget(undefined) // lo stato si azzera in askDelete: un timer qui svuotava un foglio riaperto subito
   }
 
   const confirmDelete = async () => {
