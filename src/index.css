@@ -71,6 +71,13 @@
 @keyframes slide-in { from { opacity: 0; transform: translateX(28px); } }
 @keyframes drop { from { opacity: 0; transform: translateY(-22px) scale(0.96); } }
 @keyframes ring { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(14deg); } 72% { transform: rotate(-12deg); } 78% { transform: rotate(8deg); } 84% { transform: rotate(0); } }
+/* Cambio pagina: schede in dissolvenza, avanti da destra, indietro da sinistra. Solo "from": a fine corsa resta lo stile normale */
+@keyframes page-tab { from { opacity: 0; transform: translateY(10px); } }
+@keyframes page-push { from { opacity: 0; transform: translateX(44px); } }
+@keyframes page-pop { from { opacity: 0; transform: translateX(-44px); } }
+.page-tab { animation: page-tab 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.page-push { animation: page-push 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.page-pop { animation: page-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* Stampa del libretto: solo la tabella, sempre chiara, anche col tema Notte */
