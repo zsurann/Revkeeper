@@ -423,7 +423,7 @@ export const Landing = ({ onEnter }: { onEnter: () => void }) => (
         <div className="grid gap-2">
           <b className="text-[16px] font-semibold">È fatta per il telefono</b>
           <p className="m-0 text-[14px] leading-normal text-ink-3">Inquadra il codice con la fotocamera per aprirla e installarla. Oppure usala qui dal computer.</p>
-          <button type="button" onClick={onEnter} className={`${btn.secondary} h-11 justify-self-start px-5 text-[15px]`}>Usala dal computer →</button>
+          <button type="button" onClick={onEnter} className={`${btn.secondary} h-11 justify-self-start whitespace-nowrap px-5 text-[15px]`}>Usala dal computer →</button>
         </div>
       </div>
       <LegalLinks className="mt-6" />

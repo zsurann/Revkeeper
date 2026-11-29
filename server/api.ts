@@ -1,7 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 import { AuthError, verifyIdToken, type Jwk } from './google'
 import { sendPush, type PushEnv } from './push'
-import { hit, ipKey, type RateName } from './ratelimit'
+import { full, hit, ipKey, type RateName } from './ratelimit'
 import { cleanRecord, isId, recordError } from './schema'
 
 // ADMIN_EMAILS: email Google (separate da virgola) che vedono le statistiche. Variabile su Cloudflare, non nel repo.
@@ -11,7 +11,7 @@ export type Env = PushEnv & { FILES: R2Bucket; GOOGLE_CLIENT_ID: string; ADMIN_E
 export const LIMITS = {
   pushBatch: 50,
   pullPage: 500,
-  recordBytes: 20_000, // il record valido più grande (note e liste di allegati al massimo) sta sotto i 13 kB
+  recordBytes: 32_000, // byte UTF-8: il record valido più grande (note di 4000 caratteri non latini e liste piene) sta sotto i 21 kB
   fileBytes: 15 * 1024 * 1024,
   userBytes: 100 * 1024 * 1024, // R2 gratuito: 10 GB in tutto (decisione del 28/11/2026)
   sessionDays: 180,
@@ -22,6 +22,7 @@ export const LIMITS = {
 } as const
 const KINDS = new Set(['bikes', 'readings', 'items', 'services', 'documents', 'attachments'])
 const COOKIE = '__Host-rk'
+const utf8 = new TextEncoder()
 
 // Vale per le risposte JSON e per i file: l'app non va messa in un frame, i tipi non si indovinano.
 export const SECURITY = {
@@ -38,7 +39,7 @@ const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
 const fail = (status: number, error: string) => json({ error }, status)
 
 const sha256 = async (s: string) =>
-  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', utf8.encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 const cookie = (req: Request) => /(?:^|;\s*)__Host-rk=([^;]+)/.exec(req.headers.get('cookie') ?? '')?.[1]
 const setCookie = (value: string, maxAge: number) => `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`
@@ -76,9 +77,10 @@ const sameOrigin = (req: Request) => {
 type Change = { kind: string; id: string; data: unknown; updatedAt: number; deleted?: boolean }
 
 // Troppe richieste: 429 con Retry-After. L'IP serve solo come chiave e si salva come hash.
+const tooMany = (retryAfter: number) => json({ error: 'Troppe richieste: riprova tra qualche minuto' }, 429, { 'retry-after': String(retryAfter) })
 const limited = async (env: Env, name: RateName, who: string) => {
   const r = await hit(env.DB, name, who)
-  return r.ok ? undefined : json({ error: 'Troppe richieste: riprova tra qualche minuto' }, 429, { 'retry-after': String(r.retryAfter) })
+  return r.ok ? undefined : tooMany(r.retryAfter)
 }
 
 const login = async (req: Request, env: Env, keys?: () => Promise<Jwk[]>) => {
@@ -121,7 +123,7 @@ const newSession = async (env: Env, userId: string, before: D1PreparedStatement[
 // che altrimenti manderebbero promemoria doppi. Pochi per volta, sfruttando le nuove iscrizioni.
 const dropStaleGuests = async (env: Env) => {
   const { results } = await env.DB.prepare(
-    `SELECT id FROM users u WHERE id LIKE 'guest-%' AND created_at < ?1
+    `SELECT id FROM users u WHERE id >= 'guest-' AND id < 'guest.' AND created_at < ?1
        AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ?2) LIMIT 3`,
   ).bind(Date.now() - 7 * 86_400_000, Date.now()).all<{ id: string }>()
   for (const g of results) await deleteAccount(env, g.id)
@@ -134,7 +136,8 @@ const guestLogin = async (req: Request, env: Env) => {
   const stop = await limited(env, 'login', await sha256(`ip:${ipKey(ip)}`))
   if (stop) return stop
   const closed = await env.DB.prepare("SELECT value FROM flags WHERE name = 'guests_closed'").first<{ value: number }>()
-  if (closed?.value) return fail(503, 'Iscrizioni momentaneamente chiuse: accedi con Google o riprova più tardi')
+  // Tetto globale: un solo IP o tanti non possono creare ospiti fino a esaurire le scritture di D1 per tutti
+  if (closed?.value || !(await hit(env.DB, 'guestDay', 'all')).ok) return fail(503, 'Iscrizioni momentaneamente chiuse: accedi con Google o riprova più tardi')
   await dropStaleGuests(env)
   const id = GUEST + crypto.randomUUID()
   const { token, maxAge } = await newSession(env, id, [
@@ -151,7 +154,8 @@ const push = async (req: Request, env: Env, userId: string) => {
     if (typeof c.updatedAt !== 'number' || !Number.isInteger(c.updatedAt) || c.updatedAt < 0 || c.updatedAt > 1e14) return fail(400, 'Record non valido')
     if (c.deleted != null && typeof c.deleted !== 'boolean') return fail(400, 'Record non valido')
     if (!c.deleted && recordError(c.kind, c.data, c.id, c.updatedAt)) return fail(400, 'Record non valido')
-    if (JSON.stringify(c.data ?? null).length > LIMITS.recordBytes) return fail(413, 'Record troppo grande')
+    // byte veri (UTF-8), non caratteri: 20 000 caratteri non latini pesano fino a 60 kB
+    if (utf8.encode(JSON.stringify(c.data ?? null)).length > LIMITS.recordBytes) return fail(413, 'Record troppo grande')
   }
   if (changes.length === 0) return json({ ok: true })
 
@@ -223,9 +227,14 @@ const parseStored = (raw: string | null, label: string): { ok: true; data: unkno
 }
 
 const pull = async (url: URL, env: Env, userId: string) => {
-  // Ultimo accesso per la cancellazione degli account inattivi: al massimo una scrittura al giorno
+  // Oltre il limite si ferma prima di leggere (il contatore si legge senza scrivere).
+  // Insieme, l'ultimo accesso per la cancellazione degli account inattivi: al massimo una scrittura al giorno
   const now = Date.now()
-  await env.DB.prepare('UPDATE users SET seen_at = ?1, warned_at = NULL WHERE id = ?2 AND (seen_at IS NULL OR seen_at < ?1 - 86400000)').bind(now, userId).run()
+  const [over] = await Promise.all([
+    full(env.DB, 'pull', userId),
+    env.DB.prepare('UPDATE users SET seen_at = ?1, warned_at = NULL WHERE id = ?2 AND (seen_at IS NULL OR seen_at < ?1 - 86400000)').bind(now, userId).run(),
+  ])
+  if (over) return tooMany(over)
   const since = Number(url.searchParams.get('since') ?? 0)
   const cursorIn = Number.isFinite(since) ? since : 0
   const { results } = await env.DB.prepare(
@@ -233,6 +242,8 @@ const pull = async (url: URL, env: Env, userId: string) => {
   )
     .bind(userId, cursorIn, LIMITS.pullPage)
     .all<{ kind: string; id: string; data: string | null; updated_at: number; device_id: string; deleted: number; rev: number }>()
+  // Contano solo le letture con dati (una scrittura su D1 ciascuna): il controllo vuoto di ogni minuto non costa
+  if (results.length) await hit(env.DB, 'pull', userId)
   let page = pageOf(results, LIMITS.pullPage, cursorIn)
   // Dati vecchi con più di una pagina sullo stesso rev (cancellazioni di moto prima del 28/11/2026): quel rev arriva intero
   if (page.more && page.rows.length === 0) {
@@ -258,12 +269,15 @@ const pull = async (url: URL, env: Env, userId: string) => {
 // Solo i servizi di notifica dei browser: il server non deve contattare indirizzi scelti da chi si iscrive
 export const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+(\.[a-z0-9-]+)*\.push\.apple\.com|[a-z0-9-]+(\.[a-z0-9-]+)*\.notify\.windows\.com)\//
 
+const short = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max
+
 type SubBody = { subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }; hour?: number; tz?: string }
 
 const subscribe = async (req: Request, env: Env, userId: string) => {
   const { subscription: s, hour, tz } = (await body(req)) as SubBody
   const endpoint = s?.endpoint ?? ''
-  if (!PUSH_HOST.test(endpoint) || !s?.keys?.p256dh || !s.keys.auth) return fail(400, 'Iscrizione non valida')
+  // Lunghezze massime ben sopra quelle reali (endpoint ~200 caratteri, chiavi 87 e 22): niente righe enormi fuori dal tetto
+  if (!short(endpoint, 1024) || !PUSH_HOST.test(endpoint) || !s?.keys || !short(s.keys.p256dh, 200) || !short(s.keys.auth, 100)) return fail(400, 'Iscrizione non valida')
   if (!Number.isInteger(hour) || hour! < 0 || hour! > 23) return fail(400, 'Ora non valida')
   if (typeof tz !== 'string' || !tz || tz.length > 64) return fail(400, 'Fuso orario non valido')
   try {
@@ -469,11 +483,14 @@ const deleteBike = async (env: Env, userId: string, bikeId: string) => {
     .first<{ id: string; deleted: number }>()
   if (!bikeRow) return fail(404, 'Moto non trovata')
 
+  // Solo i campi che servono, estratti da SQLite: niente JSON.parse di 20 000 record nei 10 ms di CPU del Worker
+  const pick = (path: string) => `CASE WHEN json_valid(data) THEN json_extract(data, '${path}') END`
   const { results } = await env.DB.prepare(
-    "SELECT kind, id, data FROM records WHERE user_id = ? AND deleted = 0 AND kind IN ('bikes','readings','items','services','documents','attachments')",
+    `SELECT kind, id, ${pick('$.bikeId')} AS bike, ${pick('$.photoId')} AS photo, ${pick('$.attachmentIds')} AS atts, (data IS NULL OR json_valid(data)) AS ok
+     FROM records WHERE user_id = ? AND deleted = 0 AND kind IN ('bikes','readings','items','services','documents','attachments')`,
   )
     .bind(userId)
-    .all<{ kind: string; id: string; data: string | null }>()
+    .all<{ kind: string; id: string; bike: unknown; photo: unknown; atts: unknown; ok: number | null }>()
 
   const byKind = new Map<string, string[]>()
   const addId = (kind: string, id: string) => {
@@ -485,10 +502,11 @@ const deleteBike = async (env: Env, userId: string, bikeId: string) => {
   const otherAtts = new Set<string>()
   const aliveAtts = new Set<string>()
 
-  const collectAtts = (kind: string, data: Record<string, unknown>, target: Set<string>) => {
-    if (kind === 'bikes' && typeof data.photoId === 'string') target.add(data.photoId)
-    if ((kind === 'services' || kind === 'documents') && Array.isArray(data.attachmentIds)) {
-      for (const id of data.attachmentIds) if (typeof id === 'string') target.add(id)
+  const collectAtts = (r: (typeof results)[number], target: Set<string>) => {
+    if (r.kind === 'bikes' && typeof r.photo === 'string') target.add(r.photo)
+    if ((r.kind === 'services' || r.kind === 'documents') && typeof r.atts === 'string') {
+      const ids = parseStored(r.atts, `Delete bike, allegati non leggibili: ${r.kind}/${r.id}`)
+      if (ids.ok && Array.isArray(ids.data)) for (const id of ids.data) if (typeof id === 'string') target.add(id)
     }
   }
 
@@ -497,23 +515,22 @@ const deleteBike = async (env: Env, userId: string, bikeId: string) => {
       aliveAtts.add(r.id)
       continue
     }
-    const parsed = parseStored(r.data, `Delete bike, record non leggibile: ${r.kind}/${r.id}`)
-    const data = parsed.ok && parsed.data && typeof parsed.data === 'object' ? (parsed.data as Record<string, unknown>) : undefined
+    if (!r.ok) console.error(`Delete bike, record non leggibile: ${r.kind}/${r.id}`)
     if (r.kind === 'bikes') {
       if (r.id === bikeId) {
         addId('bikes', r.id)
-        if (data) collectAtts('bikes', data, bikeAtts)
-      } else if (data) {
-        collectAtts('bikes', data, otherAtts)
+        collectAtts(r, bikeAtts)
+      } else {
+        collectAtts(r, otherAtts)
       }
       continue
     }
-    if (!data) continue
-    if (data.bikeId === bikeId) {
+    if (!r.ok) continue
+    if (r.bike === bikeId) {
       addId(r.kind, r.id)
-      collectAtts(r.kind, data, bikeAtts)
+      collectAtts(r, bikeAtts)
     } else {
-      collectAtts(r.kind, data, otherAtts)
+      collectAtts(r, otherAtts)
     }
   }
 
@@ -665,10 +682,10 @@ const route = async (req: Request, env: Env, url: URL, path: string, userId: str
     const bikeId = /^\/bikes\/([^/]+)$/.exec(path)?.[1]
     if (req.method === 'DELETE' && bikeId) {
       if (!isId(bikeId)) return fail(400, 'Moto non valida')
-      return await deleteBike(env, userId, bikeId)
+      return (await limited(env, 'bikeDelete', userId)) ?? (await deleteBike(env, userId, bikeId))
     }
     // Per utente, non per IP: dietro lo stesso IP dell'operatore mobile ci sono molte persone (decisione del 28/11/2026)
-    if (req.method === 'POST' && path === '/sync/push') return (await limited(env, 'sync', userId)) ?? (await push(req, env, userId))
+    if (req.method === 'POST' && path === '/sync/push') return (await limited(env, 'sync', userId)) ?? (await limited(env, 'syncDay', userId)) ?? (await push(req, env, userId))
     if (req.method === 'POST' && path === '/push/subscribe') return await subscribe(req, env, userId)
     if (req.method === 'POST' && path === '/push/unsubscribe') {
       const { endpoint } = await body(req)

@@ -26,7 +26,7 @@ const colors = (tone: Tone, i: number, lit: number) => {
 
 export const Mark = ({ size = 40, tone = 'display', tile = tone === 'display', className = '' }: { size?: number; tone?: Tone; tile?: boolean; className?: string }) => (
   <svg width={size} height={size} viewBox="0 0 512 512" className={className} aria-hidden="true">
-    {tile && <rect width="512" height="512" rx="116" fill="#0E1116" />}
+    {tile && <rect x="4" y="4" width="504" height="504" rx="112" fill="#0E1116" stroke="#FFFFFF" strokeOpacity={0.12} strokeWidth={8} />}
     {Array.from({ length: N }, (_, i) => <path key={i} d={seg(i)} stroke={colors(tone, i, 7)} strokeWidth={34} fill="none" />)}
     <path d={needlePath()} fill={tone === 'ink' ? 'var(--rk-ink)' : tone === 'mono' ? 'currentColor' : '#D4FF3A'} stroke={tone === 'ink' ? 'var(--rk-ink)' : tone === 'mono' ? 'currentColor' : '#D4FF3A'} strokeWidth={6} strokeLinejoin="round" />
     <circle cx={cx} cy={cy} r={26} fill={tone === 'ink' ? 'var(--rk-ink)' : tone === 'mono' ? 'currentColor' : '#D4FF3A'} />

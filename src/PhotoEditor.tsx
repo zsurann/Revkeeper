@@ -2,7 +2,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { clampPose, drawRect, MAX_ZOOM, type Pose, type View } from './domain/crop'
 import { useBackLayer } from './historyLayers'
-import { btn } from './ui'
+import { btn, trapTab } from './ui'
 
 const OUT_W = 1600
 const OUT_H = 1200 // 4:3: riquadro più grande sullo schermo (decisione del 28/11/2026)
@@ -16,11 +16,18 @@ export const PhotoEditor = ({ file, onDone, onCancel }: { file: File; onDone: (b
   const [error, setError] = useState('')
   const pts = useRef(new Map<number, { x: number; y: number }>())
   useBackLayer(true, onCancel, 'overlay')
+  const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
+    const onKey = (e: KeyboardEvent) => (e.key === 'Escape' ? onCancel() : root.current && trapTab(e, root.current))
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [onCancel])
+  // Il focus entra nell'editor sulla foto (non su Annulla: Invio la butterebbe) e alla chiusura torna al campo della foto
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    stage.current?.focus()
+    return () => prev?.focus?.()
+  }, [])
 
   useEffect(() => {
     let bmp: ImageBitmap | undefined
@@ -100,7 +107,7 @@ export const PhotoEditor = ({ file, onDone, onCancel }: { file: File; onDone: (b
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="ed-title"
+    <div ref={root} role="dialog" aria-modal="true" aria-labelledby="ed-title"
       className="dark fixed inset-0 z-50 grid grid-rows-[auto_1fr_auto] gap-4 bg-[#05070a] text-ink px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
         <button type="button" onClick={onCancel} className={btn.ghost}>Annulla</button>

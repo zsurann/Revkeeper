@@ -7,7 +7,7 @@ import { filterServices, serviceYears } from './domain/serviceFilter'
 import { serviceFromForm } from './domain/serviceForm'
 import { spendingStats } from './domain/spending'
 import type { Bike, MaintenanceItem, OdometerReading, Service } from './domain/types'
-import { eur, fullDate, km as fmtKm, today } from './format'
+import { eur, fullDate, int, km as fmtKm, today } from './format'
 import { itemIcon } from './icons'
 import { dur, ease, list, listItem } from './motion'
 import { toast } from './toast'
@@ -45,7 +45,7 @@ const ServiceForm = ({ bike, km, items, service, onSaved }: { bike: Bike; km: nu
     <form onSubmit={submit} className="grid gap-4 pb-1">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Data"><input id="svc-date" name="date" type="date" required max={today()} defaultValue={service?.date ?? today()} className={field} /></Field>
-        <Field label="Km"><input id="svc-km" name="km" required inputMode="numeric" pattern="[0-9. ]*" defaultValue={service?.km ?? km} className={field} /></Field>
+        <Field label="Km"><input id="svc-km" name="km" required inputMode="numeric" pattern="[0-9. ]*" defaultValue={int(service?.km ?? km)} className={field} /></Field>
       </div>
       <fieldset className="m-0 grid gap-2 border-0 p-0">
         <legend className="mb-2 text-[13px] font-medium text-ink-2">Cosa hai fatto</legend>
@@ -156,7 +156,7 @@ export const Services = ({ bike, km, items, labels, services, readings, onChange
   const reset = () => { setQ(''); setYear(''); setItemId('') }
   return (
     <>
-      <PageHead title="Interventi" sub="Il libretto della tua moto: utile anche quando la vendi." action={<button type="button" onClick={openNew} className={`${btn.primary} h-11 px-5`}><Plus size={18} strokeWidth={2.6} />Registra</button>} />
+      <PageHead title="Interventi" sub="Il libretto della tua moto: utile anche quando la vendi." action={sorted.length > 0 && <button type="button" onClick={openNew} className={`${btn.primary} h-11 px-5`}><Plus size={18} strokeWidth={2.6} />Registra</button>} />
       {stats.total > 0 && <Spending s={stats} year={today().slice(0, 4)} />}
       {sorted.length === 0 ? (
         <Empty

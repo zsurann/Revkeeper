@@ -69,6 +69,8 @@ export const GoogleButton = ({ onDone, onBusy }: { onDone: (error?: string) => v
           initialized = true
         }
         g.accounts.id.renderButton(el, { theme: document.documentElement.classList.contains('dark') ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'it', width: 280 })
+        // Google a volte carica lo script ma non disegna nulla (origine rifiutata, blocchi del browser): niente spazio vuoto muto
+        setTimeout(() => { if (alive && !el.querySelector('iframe')) cb.current.onDone('Accesso con Google non disponibile ora: riprova più tardi') }, 6000)
       })
       .catch((e: Error) => { if (alive) cb.current.onDone(e.message) })
     return () => {

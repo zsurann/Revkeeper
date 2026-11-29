@@ -579,3 +579,46 @@ it('stesso account Google su PC e telefono: ognuno vede le modifiche dell\'altro
   expect(fromPhone.changes).toHaveLength(1)
   expect(fromPhone.changes[0]).toMatchObject({ id: R, data: { km: 31000 } })
 })
+
+it('record: il tetto conta i byte UTF-8, non i caratteri', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  // 11 000 caratteri di 3 byte (33 kB): sotto il tetto in caratteri, sopra in byte
+  const wide = "漢".repeat(11000)
+  expect((await push(env, cookie, [{ kind: 'bikes', id: BIKE, updatedAt: AT, data: bike({ notes: wide }) }])).status).toBe(413)
+})
+
+it('iscrizione alle notifiche: endpoint e chiavi troppo lunghi rifiutati', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  const sub = (endpoint: string, p256dh = 'k', auth = 'a') => JSON.stringify({ subscription: { endpoint, keys: { p256dh, auth } }, hour: 8, tz: 'Europe/Rome' })
+  const ep = 'https://fcm.googleapis.com/fcm/send/'
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'x'.repeat(1100)) })).status).toBe(400)
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'a', 'k'.repeat(300)) })).status).toBe(400)
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'a', 'k', 'a'.repeat(150)) })).status).toBe(400)
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'a', 'k'.repeat(87), 'a'.repeat(22)) })).status).toBe(200)
+})
+
+it('letture con dati e cancellazioni di moto: limite per utente; il controllo vuoto non conta', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  for (let i = 0; i < RATE.pull.max + 5; i++) expect((await call(env, '/sync/pull', { cookie })).status).toBe(200)
+  expect((await push(env, cookie, [{ kind: 'bikes', id: BIKE, updatedAt: AT, data: bike() }])).status).toBe(200)
+  for (let i = 0; i < RATE.pull.max; i++) expect((await call(env, '/sync/pull?since=0', { cookie })).status).toBe(200)
+  // oltre il limite anche le letture piccole o vuote si fermano
+  expect((await call(env, '/sync/pull?since=0', { cookie })).status).toBe(429)
+  expect((await call(env, '/sync/pull?since=999999', { cookie })).status).toBe(429)
+  for (let i = 0; i < RATE.bikeDelete.max; i++) await call(env, `/bikes/${BIKE}`, { method: 'DELETE', cookie })
+  expect((await call(env, `/bikes/${BIKE}`, { method: 'DELETE', cookie })).status).toBe(429)
+})
+
+it('tetti giornalieri: lotti di sincronizzazione per utente e nuovi ospiti per tutti', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  const day = Math.floor(Date.now() / 86_400_000) * 86_400
+  const d1 = (env as unknown as { DB: FakeD1 }).DB
+  d1.prepare('INSERT INTO rate_limits(key, window, count) VALUES (?1, ?2, ?3)').bind('syncDay:42', day, RATE.syncDay.max).run()
+  expect((await push(env, cookie, [{ kind: 'bikes', id: BIKE, updatedAt: AT, data: bike() }])).status).toBe(429)
+  d1.prepare('INSERT INTO rate_limits(key, window, count) VALUES (?1, ?2, ?3)').bind('guestDay:all', day, RATE.guestDay.max).run()
+  expect((await call(env, '/auth/guest', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.7' } })).status).toBe(503)
+})

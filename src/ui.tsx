@@ -19,7 +19,7 @@ export const btn = {
 export const primary = btn.primary
 export const secondary = btn.secondary
 export const ghost = btn.ghost
-export const field = 'w-full min-w-0 h-12 rounded-md bg-sunken px-3.5 text-[16px] text-ink placeholder:text-ink-3 ring-1 ring-transparent transition-shadow duration-[var(--duration-fast)] focus:outline-none focus:ring-2 focus:ring-ink focus:bg-surface dark:focus:ring-lime disabled:opacity-50'
+export const field = 'w-full min-w-0 h-12 rounded-md bg-sunken px-3.5 text-[16px] text-ink placeholder:text-ink-3 ring-1 ring-ink-3/80 transition-shadow duration-[var(--duration-fast)] focus:outline-none focus:ring-2 focus:ring-ink focus:bg-surface dark:focus:ring-lime disabled:opacity-50'
 export const area = field.replace('h-12', 'min-h-24 py-3')
 export const card = 'rounded-lg bg-surface shadow-1 ring-1 ring-line'
 export const link = 'hitbox inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-ink'
@@ -130,6 +130,17 @@ const canDragFromTarget = (target: EventTarget | null, body: HTMLElement | null)
   return true
 }
 
+// Tab resta dentro un pannello modale (fogli, editor della foto): lo sfondo coperto non va raggiunto
+export const trapTab = (e: KeyboardEvent, box: HTMLElement) => {
+  if (e.key !== 'Tab') return
+  const all = [...box.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null || el.classList.contains('sr-only'))
+  if (!all.length) return
+  const first = all[0]!, last = all.at(-1)!
+  if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus() }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+}
+
 export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) => {
   const reduce = useReducedMotion()
   const panel = useRef<HTMLDivElement>(null)
@@ -148,16 +159,9 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
-    // Tab resta dentro il foglio: lo sfondo è coperto dal velo e non va raggiunto
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onCloseRef.current()
-      if (e.key !== 'Tab' || !panel.current) return
-      const all = [...panel.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null || el.classList.contains('sr-only'))
-      if (!all.length) return
-      const first = all[0]!, last = all.at(-1)!
-      if (!panel.current.contains(document.activeElement)) { e.preventDefault(); first.focus() }
-      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      if (panel.current) trapTab(e, panel.current)
     }
     addEventListener('keydown', key)
     const t = setTimeout(() => panel.current?.querySelector<HTMLElement>('input,select,textarea,button:not([data-close])')?.focus(), 260)
@@ -326,7 +330,7 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
               style={{ y: reduce ? 0 : dragY }}
             >
               {/* Maniglia, titolo e contenuto (quando è in cima) chiudono trascinando verso il basso */}
-              <div onPointerDown={(e) => startPointerDrag(e, true)} className="grid cursor-grab touch-none place-items-center pb-1 pt-2.5 active:cursor-grabbing" aria-hidden="true">
+              <div onPointerDown={(e) => startPointerDrag(e, true)} className="grid cursor-grab touch-none place-items-center pb-1 pt-2.5 active:cursor-grabbing lg:invisible" aria-hidden="true">
                 <i className="h-1.5 w-10 rounded-full bg-line-strong" />
               </div>
               <div className="flex items-center justify-between px-5 pb-2 pt-1">
