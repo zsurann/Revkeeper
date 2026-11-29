@@ -61,7 +61,10 @@ const resetLocalData = () =>
 const updateSW = registerSW({
   immediate: true,
   // Pagina non ancora controllata dal service worker (prima visita): l'evento "controlling" non arriva, basta ricaricare
-  onNeedRefresh: () => offerUpdate(() => (navigator.serviceWorker.controller ? updateSW(true) : (location.reload(), Promise.resolve()))),
+  onNeedRefresh: () => offerUpdate(async () => {
+    if (navigator.serviceWorker.controller) return updateSW(true)
+    location.reload()
+  }),
   onRegisteredSW: (_url, reg) => { if (reg) setInterval(() => void reg.update().catch(() => undefined), 3_600_000) },
 })
 void resetLocalData().then(() =>

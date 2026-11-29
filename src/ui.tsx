@@ -159,7 +159,6 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
-    // Tab resta dentro il foglio: lo sfondo è coperto dal velo e non va raggiunto
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onCloseRef.current()
       if (panel.current) trapTab(e, panel.current)

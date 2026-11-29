@@ -22,10 +22,10 @@ export const PhotoEditor = ({ file, onDone, onCancel }: { file: File; onDone: (b
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [onCancel])
-  // Il focus entra nell'editor e alla chiusura torna dove era (il campo della foto)
+  // Il focus entra nell'editor sulla foto (non su Annulla: Invio la butterebbe) e alla chiusura torna al campo della foto
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
-    root.current?.querySelector<HTMLElement>('button')?.focus()
+    stage.current?.focus()
     return () => prev?.focus?.()
   }, [])
 

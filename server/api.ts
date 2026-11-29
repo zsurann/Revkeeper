@@ -1,7 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 import { AuthError, verifyIdToken, type Jwk } from './google'
 import { sendPush, type PushEnv } from './push'
-import { hit, ipKey, type RateName } from './ratelimit'
+import { full, hit, ipKey, type RateName } from './ratelimit'
 import { cleanRecord, isId, recordError } from './schema'
 
 // ADMIN_EMAILS: email Google (separate da virgola) che vedono le statistiche. Variabile su Cloudflare, non nel repo.
@@ -11,7 +11,7 @@ export type Env = PushEnv & { FILES: R2Bucket; GOOGLE_CLIENT_ID: string; ADMIN_E
 export const LIMITS = {
   pushBatch: 50,
   pullPage: 500,
-  recordBytes: 20_000, // il record valido più grande (note e liste di allegati al massimo) sta sotto i 13 kB
+  recordBytes: 32_000, // byte UTF-8: il record valido più grande (note di 4000 caratteri non latini e liste piene) sta sotto i 21 kB
   fileBytes: 15 * 1024 * 1024,
   userBytes: 100 * 1024 * 1024, // R2 gratuito: 10 GB in tutto (decisione del 28/11/2026)
   sessionDays: 180,
@@ -39,7 +39,7 @@ const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
 const fail = (status: number, error: string) => json({ error }, status)
 
 const sha256 = async (s: string) =>
-  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', utf8.encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 const cookie = (req: Request) => /(?:^|;\s*)__Host-rk=([^;]+)/.exec(req.headers.get('cookie') ?? '')?.[1]
 const setCookie = (value: string, maxAge: number) => `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`
@@ -77,9 +77,10 @@ const sameOrigin = (req: Request) => {
 type Change = { kind: string; id: string; data: unknown; updatedAt: number; deleted?: boolean }
 
 // Troppe richieste: 429 con Retry-After. L'IP serve solo come chiave e si salva come hash.
+const tooMany = (retryAfter: number) => json({ error: 'Troppe richieste: riprova tra qualche minuto' }, 429, { 'retry-after': String(retryAfter) })
 const limited = async (env: Env, name: RateName, who: string) => {
   const r = await hit(env.DB, name, who)
-  return r.ok ? undefined : json({ error: 'Troppe richieste: riprova tra qualche minuto' }, 429, { 'retry-after': String(r.retryAfter) })
+  return r.ok ? undefined : tooMany(r.retryAfter)
 }
 
 const login = async (req: Request, env: Env, keys?: () => Promise<Jwk[]>) => {
@@ -224,11 +225,15 @@ const parseStored = (raw: string | null, label: string): { ok: true; data: unkno
   }
 }
 
-const BIG_PULL = 100
 const pull = async (url: URL, env: Env, userId: string) => {
-  // Ultimo accesso per la cancellazione degli account inattivi: al massimo una scrittura al giorno
+  // Oltre il limite si ferma prima di leggere (il contatore si legge senza scrivere).
+  // Insieme, l'ultimo accesso per la cancellazione degli account inattivi: al massimo una scrittura al giorno
   const now = Date.now()
-  await env.DB.prepare('UPDATE users SET seen_at = ?1, warned_at = NULL WHERE id = ?2 AND (seen_at IS NULL OR seen_at < ?1 - 86400000)').bind(now, userId).run()
+  const [over] = await Promise.all([
+    full(env.DB, 'pull', userId),
+    env.DB.prepare('UPDATE users SET seen_at = ?1, warned_at = NULL WHERE id = ?2 AND (seen_at IS NULL OR seen_at < ?1 - 86400000)').bind(now, userId).run(),
+  ])
+  if (over) return tooMany(over)
   const since = Number(url.searchParams.get('since') ?? 0)
   const cursorIn = Number.isFinite(since) ? since : 0
   const { results } = await env.DB.prepare(
@@ -236,11 +241,8 @@ const pull = async (url: URL, env: Env, userId: string) => {
   )
     .bind(userId, cursorIn, LIMITS.pullPage)
     .all<{ kind: string; id: string; data: string | null; updated_at: number; device_id: string; deleted: number; rev: number }>()
-  // Solo le letture grosse contano nel limite (una scrittura su D1 ciascuna): il controllo di ogni minuto non ne costa
-  if (results.length >= BIG_PULL) {
-    const stop = await limited(env, 'pull', userId)
-    if (stop) return stop
-  }
+  // Contano solo le letture con dati (una scrittura su D1 ciascuna): il controllo vuoto di ogni minuto non costa
+  if (results.length) await hit(env.DB, 'pull', userId)
   let page = pageOf(results, LIMITS.pullPage, cursorIn)
   // Dati vecchi con più di una pagina sullo stesso rev (cancellazioni di moto prima del 28/11/2026): quel rev arriva intero
   if (page.more && page.rows.length === 0) {
@@ -266,14 +268,15 @@ const pull = async (url: URL, env: Env, userId: string) => {
 // Solo i servizi di notifica dei browser: il server non deve contattare indirizzi scelti da chi si iscrive
 export const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+(\.[a-z0-9-]+)*\.push\.apple\.com|[a-z0-9-]+(\.[a-z0-9-]+)*\.notify\.windows\.com)\//
 
+const short = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max
+
 type SubBody = { subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }; hour?: number; tz?: string }
 
 const subscribe = async (req: Request, env: Env, userId: string) => {
   const { subscription: s, hour, tz } = (await body(req)) as SubBody
   const endpoint = s?.endpoint ?? ''
   // Lunghezze massime ben sopra quelle reali (endpoint ~200 caratteri, chiavi 87 e 22): niente righe enormi fuori dal tetto
-  const short = (v: unknown, max: number) => typeof v === 'string' && v.length > 0 && v.length <= max
-  if (!PUSH_HOST.test(endpoint) || endpoint.length > 1024 || !short(s?.keys?.p256dh, 200) || !short(s?.keys?.auth, 100)) return fail(400, 'Iscrizione non valida')
+  if (!short(endpoint, 1024) || !PUSH_HOST.test(endpoint) || !s?.keys || !short(s.keys.p256dh, 200) || !short(s.keys.auth, 100)) return fail(400, 'Iscrizione non valida')
   if (!Number.isInteger(hour) || hour! < 0 || hour! > 23) return fail(400, 'Ora non valida')
   if (typeof tz !== 'string' || !tz || tz.length > 64) return fail(400, 'Fuso orario non valido')
   try {
