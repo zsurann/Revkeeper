@@ -29,7 +29,9 @@ const Privacy = () => (
     <H>Chi riceve i dati</H>
     <ul>
       <li><b>Cloudflare</b> (hosting, database, file, statistiche): database e file in data center nell'Unione europea.</li>
-      <li><b>Google</b> (accesso con Google: per mostrare il pulsante "Accedi con Google" il browser contatta Google già all'apertura della schermata, che riceve indirizzo IP e tipo di browser anche se non accedi), <b>Sentry</b> (errori, server in Germania) e i servizi di notifica del browser (Google, Apple, Mozilla, Microsoft).</li>
+      <li><b>Google</b> (accesso con Google: per mostrare il pulsante "Accedi con Google" il browser contatta Google già all'apertura della schermata, che riceve indirizzo IP e tipo di browser anche se non accedi).</li>
+      <li><b>Sentry</b> (errori, server in Germania).</li>
+      <li>I servizi di notifica del browser (Google, Apple, Mozilla, Microsoft).</li>
     </ul>
     <p>Alcuni fornitori hanno sede negli Stati Uniti: i trasferimenti si basano sul Data Privacy Framework UE-USA e sulle clausole contrattuali standard dei fornitori.</p>
     <H>Per quanto tempo</H>
@@ -67,7 +69,7 @@ const Terms = () => (
 export const LEGAL_PATHS = ['/privacy', '/termini']
 
 export const Legal = ({ path }: { path: string }) => (
-  <main className="mx-auto max-w-[680px] px-6 py-10 text-[15px] leading-relaxed text-ink-2 [&_b]:text-ink [&_h1]:text-ink [&_h2]:text-ink [&_li]:mt-2 [&_ul]:pl-5">
+  <main className="mx-auto max-w-[680px] px-6 py-10 text-[15px] leading-relaxed text-ink-2 [&_b]:text-ink [&_h1]:text-ink [&_h2]:text-ink [&_li]:mt-2 [&_ul]:list-disc [&_ul]:pl-5">
     <a href="/" className="text-[14px] font-semibold text-ink">← Revkeeper</a>
     <div className="mt-6">{path === '/termini' ? <Terms /> : <Privacy />}</div>
   </main>

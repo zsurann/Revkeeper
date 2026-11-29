@@ -51,7 +51,7 @@ const DocCard = ({ bike, kind, doc, onChange }: { bike: Bike; kind: DocKind; doc
         Scadenza
         <input id={`doc-${kind}`} name="dueDate" type="date" defaultValue={doc?.dueDate} onChange={(e) => setDirty(e.target.value !== (doc?.dueDate ?? ''))} className={field} />
       </label>
-      {kind === 'revisione' && !doc && <p className="-mt-2 m-0 text-[12px] text-ink-3">Prima a 4 anni dall'immatricolazione, poi ogni 2: per la tua probabilmente nel {nextRevisionYear(bike.year, Number(today().slice(0, 4)))}, nel mese di immatricolazione.</p>}
+      {kind === 'revisione' && !doc && <p className="-mt-2 m-0 text-[12px] text-ink-3">Prima a 4 anni dall'immatricolazione, poi ogni 2 anni. Per la tua moto probabilmente nel {nextRevisionYear(bike.year, Number(today().slice(0, 4)))}, nel mese di immatricolazione.</p>}
       {doc && doc.attachmentIds.length > 0 && <div className="flex flex-wrap gap-2">{doc.attachmentIds.map((id) => <AttachmentLink key={id} id={id} onRemove={(x) => void dropFile(doc, x)} />)}</div>}
       <AttachmentPicker id={`doc-files-${kind}`} p={files} />
       {error && <ErrorText>{error}</ErrorText>}
