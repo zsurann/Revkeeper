@@ -8,7 +8,8 @@ type Rec = { id: string; updatedAt: number; deletedAt?: number; dirty?: 1; blob?
 
 const BATCH = 50
 const api = async (path: string, init?: RequestInit) => {
-  const res = await fetch(`/api${path}`, { ...init, headers: { 'content-type': 'application/json', ...init?.headers } })
+  // Una richiesta appesa (rete che cade a metà) non deve bloccare la sincronizzazione: dopo 30 s diventa un errore e si riprova
+  const res = await fetch(`/api${path}`, { signal: AbortSignal.timeout(30_000), ...init, headers: { 'content-type': 'application/json', ...init?.headers } })
   if (res.status === 401) throw new LoggedOut()
   if (res.status === 413 && path === '/sync/push') throw new RecordsFull(String((await res.json().catch(() => ({}))).error ?? 'Limite di record raggiunto'))
   if (!res.ok) throw new Error(`${path}: ${res.status} ${(await res.json().catch(() => ({}))).error ?? ''}`)
