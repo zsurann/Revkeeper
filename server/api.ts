@@ -136,7 +136,8 @@ const guestLogin = async (req: Request, env: Env) => {
   const stop = await limited(env, 'login', await sha256(`ip:${ipKey(ip)}`))
   if (stop) return stop
   const closed = await env.DB.prepare("SELECT value FROM flags WHERE name = 'guests_closed'").first<{ value: number }>()
-  if (closed?.value) return fail(503, 'Iscrizioni momentaneamente chiuse: accedi con Google o riprova più tardi')
+  // Tetto globale: un solo IP o tanti non possono creare ospiti fino a esaurire le scritture di D1 per tutti
+  if (closed?.value || !(await hit(env.DB, 'guestDay', 'all')).ok) return fail(503, 'Iscrizioni momentaneamente chiuse: accedi con Google o riprova più tardi')
   await dropStaleGuests(env)
   const id = GUEST + crypto.randomUUID()
   const { token, maxAge } = await newSession(env, id, [
@@ -482,11 +483,14 @@ const deleteBike = async (env: Env, userId: string, bikeId: string) => {
     .first<{ id: string; deleted: number }>()
   if (!bikeRow) return fail(404, 'Moto non trovata')
 
+  // Solo i campi che servono, estratti da SQLite: niente JSON.parse di 20 000 record nei 10 ms di CPU del Worker
+  const pick = (path: string) => `CASE WHEN json_valid(data) THEN json_extract(data, '${path}') END`
   const { results } = await env.DB.prepare(
-    "SELECT kind, id, data FROM records WHERE user_id = ? AND deleted = 0 AND kind IN ('bikes','readings','items','services','documents','attachments')",
+    `SELECT kind, id, ${pick('$.bikeId')} AS bike, ${pick('$.photoId')} AS photo, ${pick('$.attachmentIds')} AS atts, (data IS NULL OR json_valid(data)) AS ok
+     FROM records WHERE user_id = ? AND deleted = 0 AND kind IN ('bikes','readings','items','services','documents','attachments')`,
   )
     .bind(userId)
-    .all<{ kind: string; id: string; data: string | null }>()
+    .all<{ kind: string; id: string; bike: unknown; photo: unknown; atts: unknown; ok: number | null }>()
 
   const byKind = new Map<string, string[]>()
   const addId = (kind: string, id: string) => {
@@ -498,10 +502,11 @@ const deleteBike = async (env: Env, userId: string, bikeId: string) => {
   const otherAtts = new Set<string>()
   const aliveAtts = new Set<string>()
 
-  const collectAtts = (kind: string, data: Record<string, unknown>, target: Set<string>) => {
-    if (kind === 'bikes' && typeof data.photoId === 'string') target.add(data.photoId)
-    if ((kind === 'services' || kind === 'documents') && Array.isArray(data.attachmentIds)) {
-      for (const id of data.attachmentIds) if (typeof id === 'string') target.add(id)
+  const collectAtts = (r: (typeof results)[number], target: Set<string>) => {
+    if (r.kind === 'bikes' && typeof r.photo === 'string') target.add(r.photo)
+    if ((r.kind === 'services' || r.kind === 'documents') && typeof r.atts === 'string') {
+      const ids = parseStored(r.atts, `Delete bike, allegati non leggibili: ${r.kind}/${r.id}`)
+      if (ids.ok && Array.isArray(ids.data)) for (const id of ids.data) if (typeof id === 'string') target.add(id)
     }
   }
 
@@ -510,23 +515,22 @@ const deleteBike = async (env: Env, userId: string, bikeId: string) => {
       aliveAtts.add(r.id)
       continue
     }
-    const parsed = parseStored(r.data, `Delete bike, record non leggibile: ${r.kind}/${r.id}`)
-    const data = parsed.ok && parsed.data && typeof parsed.data === 'object' ? (parsed.data as Record<string, unknown>) : undefined
+    if (!r.ok) console.error(`Delete bike, record non leggibile: ${r.kind}/${r.id}`)
     if (r.kind === 'bikes') {
       if (r.id === bikeId) {
         addId('bikes', r.id)
-        if (data) collectAtts('bikes', data, bikeAtts)
-      } else if (data) {
-        collectAtts('bikes', data, otherAtts)
+        collectAtts(r, bikeAtts)
+      } else {
+        collectAtts(r, otherAtts)
       }
       continue
     }
-    if (!data) continue
-    if (data.bikeId === bikeId) {
+    if (!r.ok) continue
+    if (r.bike === bikeId) {
       addId(r.kind, r.id)
-      collectAtts(r.kind, data, bikeAtts)
+      collectAtts(r, bikeAtts)
     } else {
-      collectAtts(r.kind, data, otherAtts)
+      collectAtts(r, otherAtts)
     }
   }
 
@@ -681,7 +685,7 @@ const route = async (req: Request, env: Env, url: URL, path: string, userId: str
       return (await limited(env, 'bikeDelete', userId)) ?? (await deleteBike(env, userId, bikeId))
     }
     // Per utente, non per IP: dietro lo stesso IP dell'operatore mobile ci sono molte persone (decisione del 28/11/2026)
-    if (req.method === 'POST' && path === '/sync/push') return (await limited(env, 'sync', userId)) ?? (await push(req, env, userId))
+    if (req.method === 'POST' && path === '/sync/push') return (await limited(env, 'sync', userId)) ?? (await limited(env, 'syncDay', userId)) ?? (await push(req, env, userId))
     if (req.method === 'POST' && path === '/push/subscribe') return await subscribe(req, env, userId)
     if (req.method === 'POST' && path === '/push/unsubscribe') {
       const { endpoint } = await body(req)

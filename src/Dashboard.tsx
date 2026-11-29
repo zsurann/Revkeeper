@@ -1,4 +1,4 @@
-import { m } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { ChevronRight, FileText, Plus, TriangleAlert, Wrench } from 'lucide-react'
 import { DisplayChip, Odometer, RevBar } from './Cluster'
@@ -20,7 +20,8 @@ const bigTone: Record<Status, string> = { ok: 'text-[#D4FF3A]', warn: 'text-[#FF
 export const Cluster = ({ next, km, from, rate, onKm, unverified = false }: { next?: Row; km: number; from?: number; rate?: number; onKm: () => void; unverified?: boolean }) => {
   const due = next?.due
   // Il numero entra dopo l'accensione solo alla prima apertura; tornando sulla scheda è già lì
-  const [firstView] = useState(() => !bigShown)
+  const reduce = useReducedMotion()
+  const [firstView] = useState(() => !bigShown && !reduce)
   useEffect(() => { bigShown = true }, [])
   const days = due?.dueDate ? daysBetween(today(), due.dueDate) : undefined
   const over = due?.status === 'overdue'

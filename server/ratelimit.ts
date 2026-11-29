@@ -8,6 +8,8 @@ export const RATE = {
   sync: { max: 120, seconds: 3600 }, // per utente: lotti di sincronizzazione (il telefono ne manda pochi all'ora)
   pull: { max: 300, seconds: 3600 }, // per utente: letture con dati (una sincronizzazione completa da 20 000 record ne usa 40)
   bikeDelete: { max: 30, seconds: 3600 }, // per utente: ogni cancellazione di moto rilegge tutti i record
+  syncDay: { max: 500, seconds: 86_400 }, // per utente: fino a 25 000 righe scritte al giorno (D1 gratuito: 100 000 in tutto)
+  guestDay: { max: 300, seconds: 86_400 }, // per tutti: nuovi ospiti al giorno, poi solo accesso con Google fino a domani
   export: { max: 5, seconds: 3600 }, // per utente: ogni export rilegge tutti i file da R2
 } as const
 export type RateName = keyof typeof RATE

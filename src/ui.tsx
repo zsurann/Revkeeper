@@ -19,7 +19,7 @@ export const btn = {
 export const primary = btn.primary
 export const secondary = btn.secondary
 export const ghost = btn.ghost
-export const field = 'w-full min-w-0 h-12 rounded-md bg-sunken px-3.5 text-[16px] text-ink placeholder:text-ink-3 ring-1 ring-transparent transition-shadow duration-[var(--duration-fast)] focus:outline-none focus:ring-2 focus:ring-ink focus:bg-surface dark:focus:ring-lime disabled:opacity-50'
+export const field = 'w-full min-w-0 h-12 rounded-md bg-sunken px-3.5 text-[16px] text-ink placeholder:text-ink-3 ring-1 ring-ink-3/80 transition-shadow duration-[var(--duration-fast)] focus:outline-none focus:ring-2 focus:ring-ink focus:bg-surface dark:focus:ring-lime disabled:opacity-50'
 export const area = field.replace('h-12', 'min-h-24 py-3')
 export const card = 'rounded-lg bg-surface shadow-1 ring-1 ring-line'
 export const link = 'hitbox inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-ink'
@@ -330,7 +330,7 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
               style={{ y: reduce ? 0 : dragY }}
             >
               {/* Maniglia, titolo e contenuto (quando è in cima) chiudono trascinando verso il basso */}
-              <div onPointerDown={(e) => startPointerDrag(e, true)} className="grid cursor-grab touch-none place-items-center pb-1 pt-2.5 active:cursor-grabbing" aria-hidden="true">
+              <div onPointerDown={(e) => startPointerDrag(e, true)} className="grid cursor-grab touch-none place-items-center pb-1 pt-2.5 active:cursor-grabbing lg:invisible" aria-hidden="true">
                 <i className="h-1.5 w-10 rounded-full bg-line-strong" />
               </div>
               <div className="flex items-center justify-between px-5 pb-2 pt-1">

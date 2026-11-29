@@ -38,7 +38,7 @@ const DocCard = ({ bike, kind, doc, onChange }: { bike: Bike; kind: DocKind; doc
     onChange()
   }
   return (
-    <m.form variants={listItem} onSubmit={submit} className={`${card} grid gap-4 p-4`}>
+    <m.form variants={listItem} onSubmit={submit} className={`${card} grid content-start gap-4 p-4`}>
       <div className="flex items-center gap-3">
         <span className={`grid size-11 shrink-0 place-items-center rounded-[12px] ${status === 'overdue' ? 'bg-red-soft text-red-ink' : status === 'warn' ? 'bg-amber-soft text-amber-ink' : 'bg-sunken text-ink'}`}><Icon size={20} /></span>
         <span className="grid min-w-0 flex-1">

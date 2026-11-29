@@ -156,7 +156,7 @@ export const Services = ({ bike, km, items, labels, services, readings, onChange
   const reset = () => { setQ(''); setYear(''); setItemId('') }
   return (
     <>
-      <PageHead title="Interventi" sub="Il libretto della tua moto: utile anche quando la vendi." action={<button type="button" onClick={openNew} className={`${btn.primary} h-11 px-5`}><Plus size={18} strokeWidth={2.6} />Registra</button>} />
+      <PageHead title="Interventi" sub="Il libretto della tua moto: utile anche quando la vendi." action={sorted.length > 0 && <button type="button" onClick={openNew} className={`${btn.primary} h-11 px-5`}><Plus size={18} strokeWidth={2.6} />Registra</button>} />
       {stats.total > 0 && <Spending s={stats} year={today().slice(0, 4)} />}
       {sorted.length === 0 ? (
         <Empty

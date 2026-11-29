@@ -611,3 +611,14 @@ it('letture con dati e cancellazioni di moto: limite per utente; il controllo vu
   for (let i = 0; i < RATE.bikeDelete.max; i++) await call(env, `/bikes/${BIKE}`, { method: 'DELETE', cookie })
   expect((await call(env, `/bikes/${BIKE}`, { method: 'DELETE', cookie })).status).toBe(429)
 })
+
+it('tetti giornalieri: lotti di sincronizzazione per utente e nuovi ospiti per tutti', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  const day = Math.floor(Date.now() / 86_400_000) * 86_400
+  const d1 = (env as unknown as { DB: FakeD1 }).DB
+  d1.prepare('INSERT INTO rate_limits(key, window, count) VALUES (?1, ?2, ?3)').bind('syncDay:42', day, RATE.syncDay.max).run()
+  expect((await push(env, cookie, [{ kind: 'bikes', id: BIKE, updatedAt: AT, data: bike() }])).status).toBe(429)
+  d1.prepare('INSERT INTO rate_limits(key, window, count) VALUES (?1, ?2, ?3)').bind('guestDay:all', day, RATE.guestDay.max).run()
+  expect((await call(env, '/auth/guest', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.7' } })).status).toBe(503)
+})
