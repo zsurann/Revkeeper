@@ -13,6 +13,8 @@
   html, body { overscroll-behavior-y: contain; overflow-x: clip; }
   /* Le schermate si sostituiscono: lo scroll anchoring le farebbe partire a metà */
   html { overflow-anchor: none; }
+  /* Il campo col focus non finisce sotto l'intestazione o la barra delle sezioni (WCAG 2.4.11) */
+  html { scroll-padding-top: 72px; scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   /* Titoli senza parola orfana, paragrafi senza vedove */
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }

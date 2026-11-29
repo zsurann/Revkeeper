@@ -113,7 +113,7 @@ export const KmSheet = ({ open, bike, km, onClose, onSaved, onChange }: { open: 
       ) : (
         <form onSubmit={submit} className="grid gap-4 pb-1">
           <label htmlFor="km" className="text-[13px] font-medium text-ink-2">Km letti sul cruscotto</label>
-          <div className="-mt-2 flex h-[72px] items-center rounded-lg bg-surface px-4 ring-2 ring-ink dark:ring-lime">
+          <div className="-mt-2 flex h-[72px] items-center rounded-lg bg-surface px-4 ring-2 ring-ink focus-within:ring-4 dark:ring-lime">
             <input
               id="km" name="km" required inputMode="numeric" pattern="[0-9.]*" autoComplete="off" enterKeyHint="done"
               placeholder={int(km)}
@@ -123,7 +123,7 @@ export const KmSheet = ({ open, bike, km, onClose, onSaved, onChange }: { open: 
                 setConfirmBig(false)
                 setValue(e.target.value.replace(/[^\d]/g, '') ? int(Number(e.target.value.replace(/[^\d]/g, ''))) : '')
               }}
-              className="t-num w-full min-w-0 bg-transparent text-[40px] text-ink outline-none placeholder:text-ink-3/60"
+              className="t-num w-full min-w-0 bg-transparent text-[40px] text-ink outline-none placeholder:text-ink-3"
               aria-describedby="km-hint"
             />
             <span className="text-[15px] font-medium text-ink-3">km</span>

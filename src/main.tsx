@@ -60,7 +60,8 @@ const resetLocalData = () =>
 // Una nuova versione non si attiva da sola: App mostra "Aggiornamento disponibile". Controllo ogni ora per chi tiene l'app aperta.
 const updateSW = registerSW({
   immediate: true,
-  onNeedRefresh: () => offerUpdate(() => updateSW(true)),
+  // Pagina non ancora controllata dal service worker (prima visita): l'evento "controlling" non arriva, basta ricaricare
+  onNeedRefresh: () => offerUpdate(() => (navigator.serviceWorker.controller ? updateSW(true) : (location.reload(), Promise.resolve()))),
   onRegisteredSW: (_url, reg) => { if (reg) setInterval(() => void reg.update().catch(() => undefined), 3_600_000) },
 })
 void resetLocalData().then(() =>

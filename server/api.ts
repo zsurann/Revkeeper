@@ -122,7 +122,7 @@ const newSession = async (env: Env, userId: string, before: D1PreparedStatement[
 // che altrimenti manderebbero promemoria doppi. Pochi per volta, sfruttando le nuove iscrizioni.
 const dropStaleGuests = async (env: Env) => {
   const { results } = await env.DB.prepare(
-    `SELECT id FROM users u WHERE id LIKE 'guest-%' AND created_at < ?1
+    `SELECT id FROM users u WHERE id >= 'guest-' AND id < 'guest.' AND created_at < ?1
        AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ?2) LIMIT 3`,
   ).bind(Date.now() - 7 * 86_400_000, Date.now()).all<{ id: string }>()
   for (const g of results) await deleteAccount(env, g.id)

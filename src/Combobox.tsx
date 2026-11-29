@@ -305,6 +305,7 @@ export const Combobox = ({ id, name, options, defaultValue = '', placeholder, di
           ref={listRef}
           id={listId}
           role="listbox"
+          tabIndex={-1}
           onPointerDown={onListPointerDown}
           onPointerMove={onListPointerMove}
           onPointerUp={onListPointerUp}

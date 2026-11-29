@@ -130,6 +130,17 @@ const canDragFromTarget = (target: EventTarget | null, body: HTMLElement | null)
   return true
 }
 
+// Tab resta dentro un pannello modale (fogli, editor della foto): lo sfondo coperto non va raggiunto
+export const trapTab = (e: KeyboardEvent, box: HTMLElement) => {
+  if (e.key !== 'Tab') return
+  const all = [...box.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null || el.classList.contains('sr-only'))
+  if (!all.length) return
+  const first = all[0]!, last = all.at(-1)!
+  if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus() }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+}
+
 export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) => {
   const reduce = useReducedMotion()
   const panel = useRef<HTMLDivElement>(null)
@@ -151,13 +162,7 @@ export const Sheet = ({ open, onClose, title, children }: { open: boolean; onClo
     // Tab resta dentro il foglio: lo sfondo è coperto dal velo e non va raggiunto
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onCloseRef.current()
-      if (e.key !== 'Tab' || !panel.current) return
-      const all = [...panel.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null || el.classList.contains('sr-only'))
-      if (!all.length) return
-      const first = all[0]!, last = all.at(-1)!
-      if (!panel.current.contains(document.activeElement)) { e.preventDefault(); first.focus() }
-      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      if (panel.current) trapTab(e, panel.current)
     }
     addEventListener('keydown', key)
     const t = setTimeout(() => panel.current?.querySelector<HTMLElement>('input,select,textarea,button:not([data-close])')?.focus(), 260)
