@@ -579,3 +579,35 @@ it('stesso account Google su PC e telefono: ognuno vede le modifiche dell\'altro
   expect(fromPhone.changes).toHaveLength(1)
   expect(fromPhone.changes[0]).toMatchObject({ id: R, data: { km: 31000 } })
 })
+
+it('record: il tetto conta i byte UTF-8, non i caratteri', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  // 8000 caratteri di 3 byte: sotto il tetto in caratteri, sopra in byte
+  const wide = '漢'.repeat(8000)
+  expect((await push(env, cookie, [{ kind: 'bikes', id: BIKE, updatedAt: AT, data: bike({ notes: wide }) }])).status).toBe(413)
+})
+
+it('iscrizione alle notifiche: endpoint e chiavi troppo lunghi rifiutati', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  const sub = (endpoint: string, p256dh = 'k', auth = 'a') => JSON.stringify({ subscription: { endpoint, keys: { p256dh, auth } }, hour: 8, tz: 'Europe/Rome' })
+  const ep = 'https://fcm.googleapis.com/fcm/send/'
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'x'.repeat(1100)) })).status).toBe(400)
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'a', 'k'.repeat(300)) })).status).toBe(400)
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'a', 'k', 'a'.repeat(150)) })).status).toBe(400)
+  expect((await call(env, '/push/subscribe', { method: 'POST', cookie, body: sub(ep + 'a', 'k'.repeat(87), 'a'.repeat(22)) })).status).toBe(200)
+})
+
+it('letture grosse e cancellazioni di moto: limite per utente; il controllo vuoto non conta', async () => {
+  const { env, login } = await session()
+  const cookie = await login()
+  for (let i = 0; i < RATE.pull.max + 5; i++) expect((await call(env, '/sync/pull', { cookie })).status).toBe(200)
+  const rows = Array.from({ length: 2 }, (_, b) => Array.from({ length: 50 }, (_, i) => ({ kind: 'readings', id: uuid(b * 50 + i), data: reading(b * 50 + i), updatedAt: AT })))
+  expect((await push(env, cookie, [{ kind: 'bikes', id: BIKE, updatedAt: AT, data: bike() }])).status).toBe(200)
+  for (const r of rows) expect((await push(env, cookie, r)).status).toBe(200)
+  for (let i = 0; i < RATE.pull.max; i++) expect((await call(env, '/sync/pull', { cookie })).status).toBe(200)
+  expect((await call(env, '/sync/pull', { cookie })).status).toBe(429)
+  for (let i = 0; i < RATE.bikeDelete.max; i++) await call(env, `/bikes/${BIKE}`, { method: 'DELETE', cookie })
+  expect((await call(env, `/bikes/${BIKE}`, { method: 'DELETE', cookie })).status).toBe(429)
+})

@@ -22,6 +22,7 @@ export const LIMITS = {
 } as const
 const KINDS = new Set(['bikes', 'readings', 'items', 'services', 'documents', 'attachments'])
 const COOKIE = '__Host-rk'
+const utf8 = new TextEncoder()
 
 // Vale per le risposte JSON e per i file: l'app non va messa in un frame, i tipi non si indovinano.
 export const SECURITY = {
@@ -151,7 +152,8 @@ const push = async (req: Request, env: Env, userId: string) => {
     if (typeof c.updatedAt !== 'number' || !Number.isInteger(c.updatedAt) || c.updatedAt < 0 || c.updatedAt > 1e14) return fail(400, 'Record non valido')
     if (c.deleted != null && typeof c.deleted !== 'boolean') return fail(400, 'Record non valido')
     if (!c.deleted && recordError(c.kind, c.data, c.id, c.updatedAt)) return fail(400, 'Record non valido')
-    if (JSON.stringify(c.data ?? null).length > LIMITS.recordBytes) return fail(413, 'Record troppo grande')
+    // byte veri (UTF-8), non caratteri: 20 000 caratteri non latini pesano fino a 60 kB
+    if (utf8.encode(JSON.stringify(c.data ?? null)).length > LIMITS.recordBytes) return fail(413, 'Record troppo grande')
   }
   if (changes.length === 0) return json({ ok: true })
 
@@ -222,6 +224,7 @@ const parseStored = (raw: string | null, label: string): { ok: true; data: unkno
   }
 }
 
+const BIG_PULL = 100
 const pull = async (url: URL, env: Env, userId: string) => {
   // Ultimo accesso per la cancellazione degli account inattivi: al massimo una scrittura al giorno
   const now = Date.now()
@@ -233,6 +236,11 @@ const pull = async (url: URL, env: Env, userId: string) => {
   )
     .bind(userId, cursorIn, LIMITS.pullPage)
     .all<{ kind: string; id: string; data: string | null; updated_at: number; device_id: string; deleted: number; rev: number }>()
+  // Solo le letture grosse contano nel limite (una scrittura su D1 ciascuna): il controllo di ogni minuto non ne costa
+  if (results.length >= BIG_PULL) {
+    const stop = await limited(env, 'pull', userId)
+    if (stop) return stop
+  }
   let page = pageOf(results, LIMITS.pullPage, cursorIn)
   // Dati vecchi con più di una pagina sullo stesso rev (cancellazioni di moto prima del 28/11/2026): quel rev arriva intero
   if (page.more && page.rows.length === 0) {
@@ -263,7 +271,9 @@ type SubBody = { subscription?: { endpoint?: string; keys?: { p256dh?: string; a
 const subscribe = async (req: Request, env: Env, userId: string) => {
   const { subscription: s, hour, tz } = (await body(req)) as SubBody
   const endpoint = s?.endpoint ?? ''
-  if (!PUSH_HOST.test(endpoint) || !s?.keys?.p256dh || !s.keys.auth) return fail(400, 'Iscrizione non valida')
+  // Lunghezze massime ben sopra quelle reali (endpoint ~200 caratteri, chiavi 87 e 22): niente righe enormi fuori dal tetto
+  const short = (v: unknown, max: number) => typeof v === 'string' && v.length > 0 && v.length <= max
+  if (!PUSH_HOST.test(endpoint) || endpoint.length > 1024 || !short(s?.keys?.p256dh, 200) || !short(s?.keys?.auth, 100)) return fail(400, 'Iscrizione non valida')
   if (!Number.isInteger(hour) || hour! < 0 || hour! > 23) return fail(400, 'Ora non valida')
   if (typeof tz !== 'string' || !tz || tz.length > 64) return fail(400, 'Fuso orario non valido')
   try {
@@ -665,7 +675,7 @@ const route = async (req: Request, env: Env, url: URL, path: string, userId: str
     const bikeId = /^\/bikes\/([^/]+)$/.exec(path)?.[1]
     if (req.method === 'DELETE' && bikeId) {
       if (!isId(bikeId)) return fail(400, 'Moto non valida')
-      return await deleteBike(env, userId, bikeId)
+      return (await limited(env, 'bikeDelete', userId)) ?? (await deleteBike(env, userId, bikeId))
     }
     // Per utente, non per IP: dietro lo stesso IP dell'operatore mobile ci sono molte persone (decisione del 28/11/2026)
     if (req.method === 'POST' && path === '/sync/push') return (await limited(env, 'sync', userId)) ?? (await push(req, env, userId))

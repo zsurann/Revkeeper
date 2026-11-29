@@ -6,6 +6,8 @@ export const RATE = {
   pushTest: { max: 5, seconds: 3600 }, // per utente: notifiche di prova
   upload: { max: 120, seconds: 3600 }, // per utente: file caricati
   sync: { max: 120, seconds: 3600 }, // per utente: lotti di sincronizzazione (il telefono ne manda pochi all'ora)
+  pull: { max: 200, seconds: 3600 }, // per utente: letture da 100+ record (una sincronizzazione completa da 20 000 record ne usa 40)
+  bikeDelete: { max: 30, seconds: 3600 }, // per utente: ogni cancellazione di moto rilegge tutti i record
   export: { max: 5, seconds: 3600 }, // per utente: ogni export rilegge tutti i file da R2
 } as const
 export type RateName = keyof typeof RATE
