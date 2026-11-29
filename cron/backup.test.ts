@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
 import { FakeD1, FakeR2 } from '../server/testing/cloud'
-import { runBackup, type BackupEnv } from './backup'
+import { backupDatabase, backupFiles, type BackupEnv } from './backup'
 
 it('salva una copia compressa del database e tiene solo le ultime 5 settimane', async () => {
   const DB = new FakeD1()
@@ -14,7 +14,7 @@ it('salva una copia compressa del database e tiene solo le ultime 5 settimane', 
   await BACKUPS.put('d1/revkeeper-2026-11-20.json.gz', 'recente')
   const env = { DB, BACKUPS, FILES: new FakeR2() } as unknown as BackupEnv
 
-  const out = await runBackup(env, new Date('2026-11-25T02:30:00Z'))
+  const out = await backupDatabase(env, new Date('2026-11-25T02:30:00Z'))
   expect(out.key).toBe('d1/revkeeper-2026-11-25.json.gz')
   expect(out.deleted).toEqual(['d1/revkeeper-2026-10-10.json.gz'])
   expect([...BACKUPS.objects.keys()].sort()).toEqual(['d1/revkeeper-2026-11-20.json.gz', 'd1/revkeeper-2026-11-25.json.gz'])
@@ -37,9 +37,10 @@ it('copia i file caricati nella settimana e li tiene 30 giorni', async () => {
   await FILES.put('42/nuovo', 'n', { httpMetadata: { contentType: 'application/pdf' } })
   await BACKUPS.put('files/2026-10-20/42/scaduto', 'x')
   await BACKUPS.put('files/2026-11-08/42/tenuto', 'y')
-  const out = await runBackup({ DB, BACKUPS, FILES } as unknown as BackupEnv, now)
-  expect(out.files).toBe(1)
+  const env = { DB, BACKUPS, FILES } as unknown as BackupEnv
+  expect((await backupFiles(env, now)).files).toBe(1)
   expect(BACKUPS.objects.get('files/2026-11-29/42/nuovo')?.type).toBe('application/pdf')
   expect(BACKUPS.objects.has('files/2026-11-29/42/vecchio')).toBe(false)
-  expect(out.deleted).toEqual(['files/2026-10-20/42/scaduto'])
+  // la pulizia delle copie scadute la fa il giro del database
+  expect((await backupDatabase(env, now)).deleted).toEqual(['files/2026-10-20/42/scaduto'])
 })

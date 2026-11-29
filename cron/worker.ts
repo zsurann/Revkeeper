@@ -1,7 +1,7 @@
 import { localParts, pushText, remindAt, remindersFor, type Rec } from '../server/reminders'
 import { QUOTA } from '../server/api'
 import { sendPush, type PushEnv } from '../server/push'
-import { runBackup, type BackupEnv } from './backup'
+import { backupDatabase, backupFiles, type BackupEnv } from './backup'
 import { runInactive, type InactiveEnv } from './inactive'
 import { monitored, type LiteEnv, type Monitor } from './sentryLite'
 
@@ -149,6 +149,18 @@ export const purgeTombstones = async (env: PushEnv, now = Date.now()) => {
   return gone?.meta.changes ?? 0
 }
 
+// Il resto del lavoro della domenica nei giri dei promemoria successivi alla copia del database (02:30):
+// ognuno sotto i 10 ms di CPU, invece di un solo giro da ~19 ms
+export const sundayStep = async (env: CronEnv, now: Date) => {
+  if (now.getUTCDay() !== 0 || now.getUTCHours() !== 2) return
+  const m = now.getUTCMinutes()
+  if (m >= 40 && m < 50) return { files: await step('copia dei file', () => backupFiles(env, now)) }
+  if (m >= 50) return {
+    inactive: await step('pulizia inattivi', () => runInactive(env, now.getTime())),
+    tombstones: await step('pulizia cancellati', () => purgeTombstones(env, now.getTime())),
+  }
+}
+
 export const WEEKLY_CRON = '30 2 * * SUN' // domenica 03:30 in Italia d'inverno, 04:30 d'estate
 
 // Ogni lavoro della domenica gira da solo: un errore (es. copia oltre i limiti) diventa evento Sentry e non ferma gli altri
@@ -174,15 +186,11 @@ export default {
   scheduled: (controller, env, ctx) =>
     ctx.waitUntil(
       controller.cron === WEEKLY_CRON
-        ? monitored(env, WEEKLY, async () => ({
-            backup: await step('copia', () => runBackup(env, new Date())),
-            inactive: await step('pulizia inattivi', () => runInactive(env, Date.now())),
-            tombstones: await step('pulizia cancellati', () => purgeTombstones(env)),
-            quota: await step('quota', () => checkQuota(env)),
-          }))
+        ? monitored(env, WEEKLY, async () => ({ backup: await step('copia del database', () => backupDatabase(env, new Date())) }))
         : monitored(env, HOURLY, async () => {
             const now = new Date()
             await runReminders(env, now)
+            await sundayStep(env, now)
             if (now.getUTCMinutes() < 10) await checkQuota(env, now)
           }),
     ),

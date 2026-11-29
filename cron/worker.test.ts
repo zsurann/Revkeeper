@@ -3,8 +3,8 @@ import { beforeEach, expect, it, vi } from 'vitest'
 vi.mock('../server/push', () => ({ sendPush: vi.fn(async () => 201) }))
 
 import { sendPush, type PushEnv } from '../server/push'
-import { FakeD1 } from '../server/testing/cloud'
-import { CATCH_UP_HOURS, checkQuota, MAX_SENDS, runReminders } from './worker'
+import { FakeD1, FakeR2 } from '../server/testing/cloud'
+import { CATCH_UP_HOURS, checkQuota, sundayStep, MAX_SENDS, runReminders } from './worker'
 
 const bike = JSON.stringify({ id: 'b', updatedAt: 0, make: 'Kawasaki', model: 'Z650', year: 2017, startKm: 30000, startDate: '2026-01-01' })
 const doc = (due: string) => JSON.stringify({ id: 'd', updatedAt: 0, bikeId: 'b', kind: 'revisione', dueDate: due, attachmentIds: [] })
@@ -114,7 +114,7 @@ it("avvisa quando i file superano l'80% del piano gratuito", async () => {
   err.mockRestore()
 })
 
-it('domenica: se la copia fallisce, pulizia e quota girano lo stesso', async () => {
+it('domenica: se la copia del database fallisce diventa un errore e la pulizia delle 02:50 gira lo stesso', async () => {
   const { DB, env } = setup()
   const err = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const { default: worker, WEEKLY_CRON } = await import('./worker')
@@ -122,9 +122,11 @@ it('domenica: se la copia fallisce, pulizia e quota girano lo stesso', async () 
   const FILES = { list: async () => ({ objects: [], truncated: false }) }
   let job: Promise<unknown> = Promise.resolve()
   worker.scheduled({ cron: WEEKLY_CRON } as never, { ...env, BACKUPS, FILES } as never, { waitUntil: (p: Promise<unknown>) => void (job = p) } as never)
-  await job
-  expect(DB.prepare("SELECT value FROM flags WHERE name = 'guests_closed'").first<{ value: number }>()?.value).toBe(0)
-  expect(err.mock.calls.some((c) => String(c[0]).includes('copia non riuscita'))).toBe(true)
+  await expect(job).resolves.toBeDefined()
+  expect(err.mock.calls.some((c) => String(c[0]).includes('copia del database non riuscita'))).toBe(true)
+  const { sundayStep } = await import('./worker')
+  expect(await sundayStep({ ...env, BACKUPS, FILES } as never, new Date('2026-11-29T02:50:08Z'))).toMatchObject({ inactive: { warned: 0, deleted: 0 } })
+  expect(DB.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>()?.n).toBe(0)
   err.mockRestore()
 })
 
@@ -139,4 +141,13 @@ it('i record cancellati da oltre 180 giorni spariscono e il contatore scende', a
   expect(await purgeTombstones(env)).toBe(1)
   expect(DB.prepare('SELECT id FROM records ORDER BY id').all().results.map((r) => (r as { id: string }).id)).toEqual(['b', 'c'])
   expect(DB.prepare("SELECT records FROM users WHERE id = 'u'").first<{ records: number }>()?.records).toBe(2)
+})
+
+it('la domenica divide il lavoro: file alle 02:40, pulizie alle 02:50, niente negli altri giri', async () => {
+  const { env } = setup()
+  const full = { ...env, FILES: new FakeR2(), BACKUPS: new FakeR2() } as never
+  expect(await sundayStep(full, new Date('2026-11-29T02:40:08Z'))).toEqual({ files: { files: 0 } })
+  expect(await sundayStep(full, new Date('2026-11-29T02:50:08Z'))).toEqual({ inactive: { warned: 0, deleted: 0 }, tombstones: 0 })
+  expect(await sundayStep(full, new Date('2026-11-29T02:30:08Z'))).toBeUndefined()
+  expect(await sundayStep(full, new Date('2026-11-28T02:40:08Z'))).toBeUndefined() // sabato
 })
