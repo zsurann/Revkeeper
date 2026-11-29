@@ -1,0 +1,19 @@
+# Aggiornamenti automatici: le azioni di GitHub (fissate a un commit in ci.yml) e i pacchetti npm.
+# Una PR a settimana per tipo, con le versioni minori raggruppate: CI e anteprima Cloudflare le verificano prima del merge.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      minori:
+        update-types: [minor, patch]
