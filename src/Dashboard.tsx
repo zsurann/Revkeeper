@@ -43,7 +43,7 @@ export const Cluster = ({ next, km, from, rate, onKm, unverified = false }: { ne
               className={`t-num text-[72px] leading-[0.9] lg:text-[92px] ${bigTone[due.status]}`}
               initial={firstView ? { opacity: 0, y: 8 } : false}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9, duration: 0.42 }}
+              transition={{ delay: 0.45, duration: 0.42 }}
             >
               {big}
             </m.span>

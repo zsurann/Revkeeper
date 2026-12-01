@@ -10,3 +10,6 @@ dist
 test-results/
 playwright-report/
 cron-out/
+
+# controlli di taste-skill (locali)
+.taste-skill/

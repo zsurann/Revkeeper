@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { IgnitionMark, Mark } from './Mark'
+import { Mark } from './Mark'
 import { guideLayout, shareChromeSide, type SafeArea, type ViewportBox } from './domain/installGuide'
 import type { Platform } from './domain/platform'
 import { promptInstall, useInstallState } from './installPrompt'
@@ -96,35 +96,34 @@ const OpenElsewhere = ({ p }: { p: Platform }) => {
   )
 }
 
-const Hero = ({ title, text }: { title: string; text: string }) => (
-  <>
-    <div className="mt-8"><IgnitionMark size={104} /></div>
-    <h1 className="m-0 mt-2 t-display text-[34px]">{title}</h1>
-    <p className="m-0 mt-3 text-[15px] leading-normal text-ink-2">{text}</p>
-  </>
-)
-
-// Presentazione comune a telefono e computer (decisa sul prototipo: issue 52)
+// Presentazione comune a telefono e computer: l'interfaccia vera al posto di un secondo logo (revisione con taste-skill)
+const TITLE = 'Il libretto di manutenzione della tua moto.'
+const LEAD = 'Scrivi i km del cruscotto: Revkeeper ti dice quando tocca olio, catena, gomme e revisione, e ti avvisa prima di assicurazione e bollo.'
+const FACT = 'Oltre 6.000 modelli in elenco · gratis, senza pubblicità · funziona anche senza rete'
 const POINTS = [
   'Scegli marca, modello e anno: gli intervalli si compilano da soli',
   'Aggiorni i km con un tocco e le scadenze si ricalcolano',
   'Ti avvisa 30 giorni, 7 giorni e il giorno stesso',
 ]
+const Points = () => (
+  <ol className="m-0 mt-5 grid list-none gap-3 p-0 text-[15px] text-ink">
+    {POINTS.map((t, i) => (
+      <li key={i} className="flex items-center gap-3">
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-lime t-num text-[14px] text-black">{i + 1}</span>
+        {t}
+      </li>
+    ))}
+  </ol>
+)
+// Telefono: il riquadro del prossimo intervento, ritagliato dalla schermata vera del cruscotto
 const Pitch = () => (
-  <>
-    <Hero
-      title="Ogni scadenza della moto, al momento giusto."
-      text="Tagliandi dal libretto del tuo modello, promemoria per assicurazione, bollo e revisione, spese e ricevute in un posto solo. Gratis, senza pubblicità, funziona anche senza rete."
-    />
-    <ol className="m-0 mt-5 grid list-none gap-3 p-0 text-[15px]">
-      {POINTS.map((t, i) => (
-        <li key={i} className="flex items-center gap-3">
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-lime t-num text-[14px] text-black">{i + 1}</span>
-          {t}
-        </li>
-      ))}
-    </ol>
-  </>
+  <div data-stagger className="contents">
+    <div className="mt-6 h-[140px] overflow-hidden rounded-[20px] bg-bg shadow-2 ring-1 ring-line" aria-hidden="true">
+      <img src="/landing/cruscotto.webp" alt="" width={680} height={1472} className="-mt-[17%] w-full" />
+    </div>
+    <h1 className="m-0 mt-5 t-display text-[28px]">{TITLE}</h1>
+    <Points />
+  </div>
 )
 
 const ANDROID_HELP: Partial<Record<Platform['browser'], ReactNode>> = {
@@ -409,25 +408,41 @@ export const Install = ({ platform: p }: { platform: Platform }) => {
   return <IphoneStart p={p} />
 }
 
-// Computer, prima volta: presentazione con QR per il telefono, oppure si entra subito
+// Computer, prima volta: presentazione con QR per il telefono, oppure si entra subito.
+// Una sola schermata: barra, presentazione con l'interfaccia vera accanto, piè di pagina; margini uguali (.wrap)
 export const Landing = ({ onEnter }: { onEnter: () => void }) => (
-  <main className="mx-auto grid min-h-dvh max-w-[1080px] content-center gap-10 px-6 py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-    <section className="flex flex-col">
-      <header className="flex items-center gap-2.5">
-        <Mark size={36} />
-        <span className="t-display text-[22px]">revkeeper</span>
-      </header>
-      <Pitch />
-      <div className="mt-8 flex max-w-md items-center gap-4 rounded-lg bg-surface p-4 shadow-1 ring-1 ring-line">
-        <img src="/qr.svg" alt="Codice QR per aprire revkeeper.pages.dev sul telefono" width={104} height={104} className="shrink-0 rounded-md bg-white p-1" />
-        <div className="grid gap-2">
-          <b className="text-[16px] font-semibold">È fatta per il telefono</b>
-          <p className="m-0 text-[14px] leading-normal text-ink-3">Inquadra il codice con la fotocamera per aprirla e installarla. Oppure usala qui dal computer.</p>
-          <button type="button" onClick={onEnter} className={`${btn.secondary} h-11 justify-self-start whitespace-nowrap px-5 text-[15px]`}>Usala dal computer →</button>
-        </div>
+  <>
+    <header className="nav absolute inset-x-0 top-0 z-10">
+      <div className="wrap flex h-16 items-center gap-2.5">
+        <Mark size={32} />
+        <span className="t-display text-[20px]">revkeeper</span>
       </div>
-      <LegalLinks className="mt-6" />
-    </section>
-    <img src="/landing/cruscotto.webp" alt="Il cruscotto di Revkeeper con il prossimo intervento e le scadenze" width={680} height={1472} className="mx-auto w-full max-w-[340px] rounded-[32px] shadow-3 ring-1 ring-line max-lg:hidden" />
-  </main>
+    </header>
+    <main>
+      <section data-enter className="hero flex min-h-svh items-center pb-10 pt-24 lg:h-svh lg:pb-0 lg:pt-16">
+        <div className="wrap grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-24">
+          <div className="hero-text flex min-w-0 flex-col">
+            <h1 className="m-0 t-display text-[40px] lg:text-[60px]">{TITLE}</h1>
+            <p className="m-0 mt-4 max-w-[56ch] text-[17px] leading-normal text-ink-2">{LEAD}</p>
+            <p className="m-0 mt-4 text-[14px] font-semibold text-ink">{FACT}</p>
+            <div className="mt-8 flex max-w-[560px] flex-wrap items-center gap-5 rounded-lg bg-surface p-4 shadow-1 ring-1 ring-line sm:flex-nowrap">
+              <img src="/qr.svg" alt="Codice QR per aprire revkeeper.pages.dev sul telefono" width={112} height={112} className="shrink-0 rounded-md bg-white p-1" />
+              <div className="grid min-w-0 gap-2.5">
+                <b className="text-[17px] font-semibold">È fatta per il telefono</b>
+                <p className="m-0 text-[15px] leading-normal text-ink-2">Inquadra il codice con la fotocamera per aprirla e installarla.</p>
+                <button type="button" onClick={onEnter} className={`${btn.secondary} h-11 justify-self-start px-5 text-[15px]`}>Usala dal computer</button>
+              </div>
+            </div>
+          </div>
+          <img data-enter-late src="/landing/cruscotto.webp" alt="Il cruscotto di Revkeeper con il prossimo intervento e le scadenze" width={680} height={1472} className="w-full max-w-[260px] justify-self-center rounded-[32px] shadow-3 ring-1 ring-line lg:max-h-[calc(100svh-9rem)] lg:w-auto lg:max-w-full" />
+        </div>
+      </section>
+    </main>
+    <footer className="closing border-t border-line">
+      <div className="wrap flex flex-wrap items-center justify-between gap-3 py-6">
+        <p className="m-0 text-[15px] text-ink-2">Gratis e senza account: la apri, aggiungi la moto e sei pronto.</p>
+        <LegalLinks />
+      </div>
+    </footer>
+  </>
 )

@@ -117,7 +117,7 @@ const ServiceCard = ({ s, label, onRemove, onEdit }: { s: Service; label: (id: s
   )
 }
 
-const select = 'h-10 max-w-full appearance-none truncate rounded-full bg-sunken pl-4 pr-9 text-[14px] font-medium text-ink ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-ink dark:focus:ring-lime'
+const select = 'h-10 max-w-full appearance-none truncate rounded-full bg-sunken pl-4 pr-9 text-[14px] font-medium text-ink ring-1 ring-transparent focus:outline-2 focus:outline-offset-0 focus:outline-ink dark:focus:outline-lime'
 const Select = ({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) => (
   <span className="relative inline-flex min-w-0 max-w-full">
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`${select} ${value ? 'bg-ink text-bg' : ''}`}>{children}</select>
