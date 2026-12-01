@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Revkeeper Itinerario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* VOICE everyday, sereno, da viaggio
+   IDEA la carta stradale: le manutenzioni sono tappe lungo la strada che hai davanti, tu sei il puntino
+   PICTURE la mappa a curve di livello con il percorso magenta, le tappe alla loro distanza vera e il puntino "sei qui"
+   COLOUR carta bianca, curve di livello verdine, percorso magenta, acqua blu; di notte carta notturna
+   TYPE Instrument Sans, stretta per le etichette sulla mappa
+   LAYOUT telefono: mappa in alto, prossima tappa, documenti; desktop: itinerario a sinistra, mappa grande a destra */
+.stage{--f:"Instrument Sans",system-ui,sans-serif;font-family:var(--f)}
+.stage[data-t=light]{--bg:#FFFFFF;--surf:#F4F6F2;--ink:#1A1F24;--dim:#4E5864;--line:#DDE3D8;--topo:#DCE6D2;--topo2:#C7D6BA;--route:#C2185B;--on-route:#FFFFFF;--water:#2A6FB0;--ok:#1B7340;--warn:#8C5600;--red:#B42318;--focus:#2A6FB0;--scrim:rgb(26 31 36/.45);--demo-frame:#1A1F24;--demo-bg:#fff;--demo-chip:#E8ECE4;--demo-sheet:#fff;--demo-hit:#F8C9DC;--demo-home:#1A1F24;--demo-app:#C2185B}
+.stage[data-t=dark]{--bg:#0F151B;--surf:#161E26;--ink:#E9EEF2;--dim:#A0ABB7;--line:#25303B;--topo:#18232C;--topo2:#22303B;--route:#FF5FA2;--on-route:#0F151B;--water:#6FB2F2;--ok:#5FD39C;--warn:#FFB547;--red:#FF7A6E;--focus:#6FB2F2;--scrim:rgb(0 0 0/.6);--demo-frame:#000;--demo-bg:#161E26;--demo-ink:#E9EEF2;--demo-chip:#25303B;--demo-sheet:#1D2731;--demo-hit:#6b2a47;--demo-home:#0F151B;--demo-app:#FF5FA2}
+.stage h1,.stage h2,.stage h3,.stage p{margin:0}
+.n{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:-.02em}
+.dim{color:var(--dim)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:999px;font:600 16px/1 var(--f);background:var(--route);color:var(--on-route);white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.g{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm{min-height:44px;padding:0 16px;font-size:15px}
+.st{font-weight:600;font-size:13px}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.overdue{color:var(--red)}
+
+/* guscio */
+.hd{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:46px 14px 0;pointer-events:none}
+.hd>*{pointer-events:auto}
+.chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--bg);box-shadow:0 2px 10px rgb(0 0 0/.12);font-weight:600;font-size:15px}
+.ib{width:44px;height:44px;border:0;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 10px rgb(0 0 0/.12);margin-left:auto}
+.tabs{position:relative;display:flex;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);box-shadow:0 -1px 0 var(--line)}
+.tabs button{position:relative;z-index:1;flex:1 1 0;width:0;display:grid;justify-items:center;gap:3px;min-height:52px;padding-top:6px;border:0;background:none;color:var(--dim);font:600 12px/1 var(--f);font-stretch:85%}
+.tabs button[aria-current]{color:var(--route)}
+.tabs [data-pill]{position:absolute;left:0;top:8px;width:calc((100% - 24px)/4);height:3px;display:flex;justify-content:center}
+.tabs [data-pill]::before{content:"";width:6px;height:6px;margin-top:-10px;border-radius:50%;background:var(--route)}
+.topbar{display:none}
+@container (min-width:900px){
+  .hd,.tabs{display:none}
+  .topbar{display:flex;align-items:center;gap:20px;padding:14px 28px;box-shadow:0 1px 0 var(--line)}
+  .topbar nav{position:relative;display:flex;gap:2px;margin:0 auto;padding:4px;border-radius:999px;background:var(--surf)}
+  .topbar nav button{position:relative;z-index:1;min-height:42px;padding:0 18px;border:0;border-radius:999px;background:none;color:var(--dim);font:600 15px/1 var(--f)}
+  .topbar nav button[aria-current]{color:var(--ink)}
+  .topbar [data-pill]{position:absolute;left:0;top:4px;height:42px;border-radius:999px;background:var(--bg);box-shadow:0 1px 6px rgb(0 0 0/.12)}
+  .topbar .ib{margin:0;box-shadow:inset 0 0 0 1px var(--line)}
+  .viewport{order:2}
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.brand i{width:30px;height:30px;border-radius:50%;background:var(--route);box-shadow:inset 0 0 0 7px var(--bg),0 0 0 2px var(--route)}
+
+/* mappa */
+.map{position:relative;overflow:hidden;background:var(--bg)}
+.map .topo,.map .rt{position:absolute;inset:0;width:100%;height:100%}
+.topo path{fill:none;stroke:var(--topo2);stroke-width:1.2}
+.topo path:nth-child(even){stroke:var(--topo)}
+.topo .lake{fill:color-mix(in srgb,var(--water) 18%,transparent);stroke:none}
+.rt .under{fill:none;stroke:var(--bg);stroke-width:12;stroke-linecap:round}
+.rt .road{fill:none;stroke:var(--route);stroke-width:5;stroke-linecap:round}
+.rt .done{fill:none;stroke:var(--dim);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 8}
+.stop{position:absolute;left:0;top:0;z-index:2;will-change:transform}
+.stop .dot{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 4px var(--route)}
+.stop.warn .dot{box-shadow:inset 0 0 0 4px var(--warn)}
+.stop.overdue .dot{box-shadow:inset 0 0 0 4px var(--red)}
+.stop .lb{position:absolute;left:14px;top:-15px;display:grid;padding:4px 9px;border-radius:9px;background:var(--bg);box-shadow:0 1px 6px rgb(0 0 0/.14);white-space:nowrap;font-size:12px;font-stretch:85%;line-height:1.2}
+.stop.l .lb{left:auto;right:14px}
+.stop .lb b{font-weight:600}
+.me{position:absolute;left:0;top:0;z-index:3;will-change:transform}
+.me i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:var(--water);box-shadow:0 0 0 4px var(--bg),0 2px 8px rgb(0 0 0/.3)}
+.me i::after{content:"";position:absolute;inset:-14px;border-radius:50%;background:var(--water);opacity:.18}
+.me span{position:absolute;left:-30px;top:16px;width:60px;text-align:center;font-weight:700;font-size:12px;color:var(--water)}
+
+.dmap{height:340px}
+.card{position:relative;z-index:2;display:grid;gap:12px;margin:-28px 12px 0;padding:18px;border-radius:24px;background:var(--bg);box-shadow:0 6px 30px rgb(0 0 0/.12),inset 0 0 0 1px var(--line)}
+.card .k{font-size:14px;font-weight:600;color:var(--dim)}
+.card h2{font-size:22px;font-weight:700;line-height:1.15}
+.card .big{display:flex;align-items:baseline;gap:8px}
+.card .big .n{font-size:56px;line-height:.95;color:var(--route)}
+.card .acts{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.pad{padding:18px 16px 28px;display:grid;gap:18px}
+.alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--red) 9%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 35%,transparent)}
+.alert svg{color:var(--red)}
+.alert b{display:block}
+.sec{display:grid;gap:8px}
+.sec h2{font-size:15px;font-weight:600;color:var(--dim)}
+.docs{display:grid;border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
+.doc{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:0 16px}
+.doc+.doc{border-top:1px solid var(--line)}
+.doc b{font-weight:600}
+.doc span{text-align:right;font-size:14px}
+@container (min-width:900px){
+  .dl{display:grid;grid-template-columns:420px minmax(0,1fr);height:100%}
+  .dl .side{overflow:auto;padding:24px;display:grid;gap:18px;align-content:start;box-shadow:1px 0 0 var(--line)}
+  .dl .dmap{height:100%}
+  .card{margin:0}
+  .pad{padding:0}
+}
+
+/* manutenzione: itinerario verticale */
+.ih{padding:52px 16px 6px}
+.h1{font-size:34px;font-weight:700;line-height:1.05;letter-spacing:-.02em}
+@container (min-width:900px){.ih{padding:32px 40px 8px}.h1{font-size:44px}}
+.trip{position:relative;display:grid;gap:12px;padding:10px 16px 28px 50px}
+@container (min-width:900px){.trip{padding:16px 40px 40px 76px;max-width:900px}}
+.trip .line{position:absolute;left:29px;top:24px;bottom:40px;width:4px;border-radius:2px;background:var(--route);transform-origin:50% 0}
+@container (min-width:900px){.trip .line{left:55px}}
+.here{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;color:var(--water)}
+.here i{position:absolute;left:20px;width:22px;height:22px;border-radius:50%;background:var(--water);box-shadow:0 0 0 4px var(--bg)}
+@container (min-width:900px){.here i{left:46px}}
+.leg{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--surf)}
+.leg::before{content:"";position:absolute;left:-29px;top:20px;width:16px;height:16px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 4px var(--route),0 0 0 3px var(--bg)}
+.leg.warn::before{box-shadow:inset 0 0 0 4px var(--warn),0 0 0 3px var(--bg)}
+.leg.overdue::before{box-shadow:inset 0 0 0 4px var(--red),0 0 0 3px var(--bg)}
+.leg h3{font-size:17px;font-weight:600}
+.leg p{font-size:14px;color:var(--dim)}
+.leg .km{grid-row:span 2;text-align:right}
+.leg .km .n{font-size:26px}
+.leg .km small{display:block;font-size:12px;color:var(--dim)}
+.leg .ft{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
+
+/* foglio */
+.sheet{background:var(--bg);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgb(0 0 0/.2);--grab:var(--dim)}
+@container (min-width:900px){.sheet{border-radius:28px}}
+.sf{display:grid;gap:14px;padding:2px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.sf h2{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.kmin{display:flex;align-items:baseline;gap:8px;padding:8px 18px;border-radius:20px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.kmin input{flex:1;width:100%;border:0;background:none;color:var(--ink);font:600 46px/1.1 var(--f);letter-spacing:-.02em;font-variant-numeric:tabular-nums;outline:none}
+.kmin input:focus-visible{outline:none}
+.kmin:focus-within{box-shadow:inset 0 0 0 2px var(--focus)}
+.kmin input[aria-invalid=true]{color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.err{min-height:20px;color:var(--red);font-weight:600;font-size:14px}
+.toast{display:flex;align-items:center;gap:12px;min-width:240px;max-width:340px;padding:10px 18px 10px 10px;border-radius:999px;background:var(--bg);color:var(--ink);box-shadow:0 8px 30px rgb(0 0 0/.2),inset 0 0 0 1px var(--line);font-family:var(--f)}
+.toast i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--route);color:var(--on-route);flex:none}
+.toast span{display:block;font-size:13px;color:var(--dim)}
+
+/* installa */
+.inst{position:absolute;inset:0;overflow-y:auto;padding:48px 16px 24px;display:grid;align-content:start;gap:18px}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--surf)}
+.seg button{min-height:44px;border:0;border-radius:999px;background:none;color:var(--dim);font:600 15px/1 var(--f)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 6px rgb(0 0 0/.12)}
+.inst .trip{padding:4px 0 0 38px}
+.inst .trip .line{left:17px;top:18px;bottom:22px}
+.inst .leg{grid-template-columns:1fr;font-size:15px;line-height:1.35}
+.inst .leg::before{left:-29px;top:16px}
+.land{position:absolute;inset:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.land .l{position:relative;z-index:2;display:grid;align-content:center;gap:20px;padding:48px 56px}
+.land h1{font-size:64px;font-weight:700;line-height:1;letter-spacing:-.03em}
+.land p{font-size:19px;color:var(--dim);max-width:28em}
+.land .map{height:100%}
+.land .qr{position:absolute;z-index:3;display:flex;gap:16px;align-items:center;padding:14px;border-radius:22px;background:var(--bg);box-shadow:0 8px 30px rgb(0 0 0/.15);max-width:360px;right:8%;top:14%}
+.land .qr b{display:block;font-size:17px}
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<script>
+{
+const I = RK.icon, f = RK.fmt, D = RK.data
+const AHEAD = 10000
+const short = (i) => i.label.split(':')[0].replace('Pastiglie freno anteriori', 'Pastiglie').replace('Olio motore e filtro', 'Olio e filtro')
+// curve di livello generate (seed fisso): solo decorazione
+const topo = (w, h) => {
+  let s = 11
+  const r = () => (s = s * 16807 % 2147483647) / 2147483647
+  const rings = []
+  for (const [cx, cy, n] of [[w * 0.78, h * 0.3, 7], [w * 0.18, h * 0.75, 5], [w * 0.55, h * 0.95, 4]]) {
+    for (let k = 1; k <= n; k++) {
+      const R = k * 22, pts = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2, rr = R * (0.85 + r() * 0.3); return [cx + Math.cos(a) * rr * 1.4, cy + Math.sin(a) * rr] })
+      rings.push(`M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`)
+    }
+  }
+  return `<svg class="topo" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="lake" d="M${w * 0.05} ${h * 0.1}q60 -20 90 20t-30 50q-50 10 -60 -30z"/>${rings.map((d) => `<path d="${d}"/>`).join('')}</svg>`
+}
+const routeD = (w, h) => `M${w * 0.1} ${h * 0.8} C ${w * 0.4} ${h * 0.86}, ${w * 0.2} ${h * 0.55}, ${w * 0.48} ${h * 0.52} S ${w * 0.9} ${h * 0.45}, ${w * 0.72} ${h * 0.25} S ${w * 0.8} ${h * 0.06}, ${w * 0.94} ${h * 0.08}`
+const along = (km) => Math.sqrt(Math.max(0, Math.min(km, AHEAD)) / AHEAD)
+const mapHTML = (cls) => `<div class="map ${cls}" data-map role="img" aria-label="Mappa del percorso: ${D.items.filter((i) => i.unit === 'km').map((i) => `${i.label} tra ${f(i.left)} km`).join(', ')}"></div>`
+// La mappa si disegna a misura vera dopo il montaggio: tappe posizionate lungo il tracciato con getPointAtLength
+const drawMap = (el, fromKm) => {
+  const w = el.clientWidth, h = el.clientHeight
+  if (!w || !h) return []
+  const d = routeD(w, h)
+  el.innerHTML = `${topo(w, h)}<svg class="rt" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="under" d="${d}"/><path class="road" d="${d}"/></svg>`
+  const p = el.querySelector('.road'), L = p.getTotalLength()
+  const at = (t) => { const q = p.getPointAtLength(L * t); return [q.x, q.y] }
+  const stops = D.items.filter((i) => i.unit === 'km' && i.left >= 0).sort((a, b) => a.left - b.left)
+  const moved = []
+  stops.forEach((i, k) => {
+    const [x, y] = at(along(i.left))
+    const m = document.createElement('div')
+    m.className = `stop ${i.status} ${x > w * 0.62 ? 'l' : ''}`
+    m.style.transform = `translate(${x}px,${y}px)`
+    m.innerHTML = `<i class="dot"></i><span class="lb"><b>${short(i)}</b>${f(i.left)} km</span>`
+    el.append(m)
+    const old = fromKm !== undefined ? i.left + (D.km - fromKm) : AHEAD * 1.4
+    moved.push([m, at(along(old)), [x, y], k])
+  })
+  const me = document.createElement('div')
+  me.className = 'me'
+  const [mx, my] = at(0)
+  me.style.transform = `translate(${mx}px,${my}px)`
+  me.innerHTML = '<i></i><span>Sei qui</span>'
+  el.append(me)
+  return moved
+}
+
+window.DIR = {
+  name: 'E · Itinerario',
+  tagline: 'Carta stradale. La manutenzione è un viaggio: ogni voce è una tappa alla sua distanza vera, tu sei il puntino blu. Movimento da mappa: le schermate fanno uno zoom morbido, le tappe scorrono verso di te quando aggiorni i km.',
+  motion: {
+    view: { spring: [240, 30], in: () => [{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], out: () => [{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], outDur: 170, outEase: 'ease-in' },
+    app: { spring: [200, 28], in: () => [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], out: () => [{ opacity: 1 }, { opacity: 0, transform: 'scale(1.06)' }], outDur: 200 },
+    sheet: [300, 30], pill: [380, 28], toast: [380, 30],
+  },
+  shell: () => `
+    <header class="topbar"><div class="brand"><i></i>Revkeeper</div><nav aria-label="Sezioni"><i data-pill="fit"></i><button data-go="dash">Cruscotto</button><button data-go="maint">Manutenzione</button><button data-soon>Interventi</button><button data-soon>Documenti</button><button data-soon>Garage</button></nav>
+      <span class="chip" style="box-shadow:inset 0 0 0 1px var(--line)">${D.bike.make} ${D.bike.model}</span><button class="ib" data-soon aria-label="Account">${I.user(20)}</button></header>
+    <div class="viewport"><div class="view"></div></div>
+    <nav class="tabs" aria-label="Sezioni"><i data-pill></i><button data-go="dash">${I.gauge()}Cruscotto</button><button data-go="maint">${I.wrench()}Manutenzione</button><button data-soon>${I.list()}Interventi</button><button data-soon>${I.file()}Documenti</button></nav>`,
+  dash: (c) => {
+    const h = RK.hero(), od = RK.overdue()
+    const side = `<section class="card" aria-label="Prossima tappa"><span class="k">Prossima tappa: <span class="st ${h.status}">${RK.label[h.status]}</span></span><h2>${h.label}</h2>
+        <div class="big"><span class="n" id="big">${f(h.left)}</span><span class="dim">${RK.leftText(h)}</span></div><span class="dim" style="font-size:14px">${h.note}</span>
+        <div class="acts"><div><span class="dim" style="font-size:13px">Contachilometri</span><div class="n" style="font-size:22px" id="odo">${f(D.km)} km</div></div><button class="btn" data-act="sheet">${I.plus(18)}Aggiorna km</button></div></section>
+      <div class="pad">${od.map((i) => `<div class="alert" role="note">${I.alert(22)}<div><b>${i.label}</b><span class="dim" style="font-size:14px">Tappa saltata da ${Math.abs(i.left)} giorni</span></div><button class="btn sm" data-done="${i.id}">Fatta</button></div>`).join('')}
+        <section class="sec"><h2>Documenti</h2><div class="docs">${D.docs.map((d) => `<div class="doc"><b>${d.k}</b><span><span class="st ${d.status}">tra ${d.days} giorni</span><br><span class="dim">${d.due}</span></span></div>`).join('')}</div></section></div>`
+    return `<h1 class="sr" tabindex="-1">Cruscotto</h1>${c.desk ? `<div class="dl"><div class="side">${side}</div>${mapHTML('dmap')}</div>` : `<div class="hd"><span class="chip">${D.bike.make} ${D.bike.model}</span><button class="ib" data-soon aria-label="Account">${I.user(20)}</button></div>${mapHTML('dmap')}${side}`}`
+  },
+  maint: () => `<div class="ih"><h1 class="h1" tabindex="-1">Manutenzione</h1><p class="dim" style="font-size:16px;margin-top:4px">Le tappe in ordine di urgenza. Ogni voce scade al primo traguardo tra km e mesi.</p></div>
+    <div class="trip"><i class="line"></i><div class="here"><i></i>Sei qui, ${f(D.km)} km</div>
+    ${RK.sorted().map((i) => `<article class="leg ${i.status}" id="r-${i.id}"><h3>${i.label}</h3><div class="km"><span class="n">${f(i.left)}</span><small>${RK.leftText(i)}</small></div><p>${i.every}</p>
+      <div class="ft"><span class="st ${i.status}">${RK.label[i.status]}</span><button class="btn g sm" data-done="${i.id}">${I.check(18)}Fatta</button></div></article>`).join('')}</div>`,
+  sheet: () => `<form class="sf" data-km novalidate><h2 id="sh-t">Aggiorna km</h2><p class="dim">Ultima lettura ${f(D.km)} km</p>
+    <label class="kmin"><span class="sr">Km attuali</span><input inputmode="numeric" autocomplete="off" value="${f(D.km + 120)}"><span class="dim">km</span></label>
+    <div class="steps"><button type="button" class="btn g sm" data-step="-100">${I.minus(16)}100</button><button type="button" class="btn g sm" data-step="100">${I.plus(16)}100</button><button type="button" class="btn g sm" data-step="1000">${I.plus(16)}1.000</button></div>
+    <p class="err" data-err aria-live="polite"></p><button class="btn" type="submit">Salva lettura</button></form>`,
+  toast: (t, b) => `<i>${I.check(18)}</i><div><b>${t}</b><span>${b}</span></div>`,
+  install: (c) => c.desk ? `<main class="land"><section class="l"><div class="brand"><i></i>Revkeeper</div><h1 tabindex="-1">Ogni manutenzione è una tappa. Sai quanto manca.</h1>
+      <p>Revkeeper segue km e mesi di ogni voce del libretto e ti avvisa prima di arrivarci. Gratis, in italiano, anche senza rete.</p><div><button class="btn g" data-go="dash">Usala dal computer</button></div></section>
+      <div style="position:relative">${mapHTML('lmap')}<div class="qr">${RK.qr(104)}<div><b>È fatta per il telefono</b><span class="dim">Inquadra il codice con la fotocamera per aprirla e installarla.</span></div></div></div></main>`
+    : `<main class="inst"><div class="brand"><i></i>Revkeeper</div><h1 class="h1" tabindex="-1">Installala sul telefono</h1>
+      <div class="seg" role="group" aria-label="Telefono"><button data-os="ios" aria-pressed="${c.os === 'ios'}">iPhone</button><button data-os="android" aria-pressed="${c.os === 'android'}">Android</button></div>
+      <div style="display:grid;justify-items:center">${RK.demo(c.os)}</div>
+      <ol class="trip" style="margin:0;list-style:none"><i class="line"></i>${RK.steps(c.os).map((t) => `<li class="leg">${t}</li>`).join('')}</ol>
+      <button class="btn g" data-go="dash">Continua nel browser</button></main>`,
+  mount: (screen, root, c, x) => {
+    const v = root.querySelector('.view:last-child') || root
+    const map = v.querySelector('[data-map]')
+    const moved = map ? drawMap(map, x.fromKm) : []
+    if (c.reduce) return
+    if (map) {
+      const rd = map.querySelector('.road')
+      if (!x.fromKm && !x.done) map.querySelector('.rt').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 100 })
+      // le tappe arrivano dal fondo della strada (o scorrono verso di te dopo un aggiornamento dei km)
+      moved.forEach(([m, a, b, k]) => m.animate([{ transform: `translate(${a[0]}px,${a[1]}px)`, opacity: x.fromKm ? 1 : 0 }, { transform: `translate(${b[0]}px,${b[1]}px)`, opacity: 1 }], { ...RK.spring(160, 22), delay: x.fromKm ? k * 40 : 220 + k * 90 }))
+      const me = map.querySelector('.me i')
+      me?.animate([{ transform: 'scale(0)' }, { transform: 'none' }], { ...RK.spring(300, 14), delay: x.fromKm ? 0 : 120 })
+    }
+    if (x.fromKm) v.querySelector('#big')?.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], RK.spring(300, 26))
+    if (screen === 'maint' || screen === 'install') {
+      v.querySelectorAll('.trip .line').forEach((l) => !x.done && l.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.3,.7,.2,1)' }))
+      if (!x.done) v.querySelectorAll('.leg').forEach((l, k) => l.animate([{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], { ...RK.spring(260, 28), delay: 120 + k * 70 }))
+    }
+    if (x.done) v.querySelector(`#r-${x.done}`)?.animate([{ transform: 'scale(.96)', opacity: .5 }, { transform: 'none', opacity: 1 }], RK.spring(320, 20))
+  },
+  onStep: (input, step, reduce) => { if (!reduce) input.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], RK.spring(500, 22)) },
+}
+RK.boot()
+}
+</script>
+</body>
+</html>

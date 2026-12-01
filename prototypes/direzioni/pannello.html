@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Revkeeper Pannello</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* VOICE everyday, artigiano e tattile
+   IDEA il pannello attrezzi dell'officina con le sagome: ogni voce è un attrezzo; quando è da fare resta solo la sua ombra
+   PICTURE il pannello forato del cruscotto con sei attrezzi, le sagome vuote dicono cosa manca
+   COLOUR pannello salvia, inchiostro verde scuro, metro giallo; ambra e rosso per le sagome vuote
+   TYPE Barlow Semi Condensed per etichette e numeri, Barlow per i testi
+   LAYOUT telefono: pannello in alto, cartellino del prossimo intervento, metro, documenti; desktop: barra sottile a sinistra, pannello grande e cartellini a destra */
+.stage{--f:"Barlow",system-ui,sans-serif;--c:"Barlow Semi Condensed",system-ui,sans-serif;font-family:var(--f)}
+.stage[data-t=light]{--bg:#EEF2EE;--board:#D6DED6;--hole:#B5C2B7;--surf:#FBFCFA;--ink:#16211C;--dim:#46554E;--line:#CBD5CD;--tool:#22302A;--ok:#17663F;--warn:#8F5200;--warn-l:#E39A1F;--red:#B42318;--red-l:#D9483B;--rule:#F2C230;--focus:#1F5FD1;--scrim:rgb(22 33 28/.5);--demo-frame:#16211C;--demo-bg:#fff;--demo-chip:#E2E8E3;--demo-sheet:#fff;--demo-hit:#F9DB7A;--demo-home:#22302A;--demo-app:#F2C230}
+.stage[data-t=dark]{--bg:#111815;--board:#18221D;--hole:#0B100D;--surf:#1F2A25;--ink:#E7EFEA;--dim:#A5B5AD;--line:#2C3832;--tool:#C9D8CF;--ok:#5FD39C;--warn:#FFB547;--warn-l:#FFB547;--red:#FF7A6E;--red-l:#FF7A6E;--rule:#E8B820;--focus:#8BC4FF;--scrim:rgb(0 0 0/.6);--demo-frame:#000;--demo-bg:#1F2A25;--demo-ink:#E7EFEA;--demo-chip:#2C3832;--demo-sheet:#26332D;--demo-hit:#6b5a10;--demo-home:#111815;--demo-app:#E8B820}
+.stage h1,.stage h2,.stage h3,.stage p{margin:0}
+.c{font-family:var(--c)}
+.n{font-family:var(--c);font-weight:800;font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:12px;font:700 17px/1 var(--c);background:var(--tool);color:var(--bg);white-space:nowrap;box-shadow:0 3px 0 rgb(0 0 0/.25);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 0 0 rgb(0 0 0/.25)}
+.btn.y{background:var(--rule);color:#16211C}
+.btn.g{background:var(--surf);color:var(--ink);box-shadow:0 0 0 1.5px var(--line),0 3px 0 var(--line)}
+.btn.g:active{box-shadow:0 0 0 1.5px var(--line)}
+.btn.sm{min-height:44px;padding:0 14px;font-size:16px}
+.st{font-family:var(--c);font-weight:700;font-size:14px}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.overdue{color:var(--red)}
+.peg{background-color:var(--board);background-image:radial-gradient(circle,var(--hole) 3px,transparent 3.6px);background-size:22px 22px;background-position:11px 11px}
+
+/* guscio */
+.hd{display:flex;align-items:center;gap:12px;padding:48px 18px 10px}
+.hd .who{flex:1;display:grid}
+.hd b{font-family:var(--c);font-size:19px;font-weight:700}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:var(--surf);color:var(--ink);display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--line)}
+.tabs{position:relative;display:flex;padding:8px 10px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surf);box-shadow:0 -1.5px 0 var(--line)}
+.tabs button{position:relative;z-index:1;flex:1 1 0;width:0;display:grid;justify-items:center;gap:3px;min-height:54px;padding-top:7px;border:0;border-radius:14px;background:none;color:var(--dim);font:700 13px/1 var(--c)}
+.tabs button[aria-current]{color:var(--ink)}
+.tabs [data-pill]{position:absolute;left:0;top:8px;width:calc((100% - 20px)/4);height:54px;border-radius:14px;background:var(--board);box-shadow:inset 0 0 0 1.5px var(--line)}
+.rail{display:none}
+@container (min-width:900px){
+  .app{flex-direction:row}
+  .hd,.tabs{display:none}
+  .rail{display:flex;flex-direction:column;align-items:center;gap:20px;width:96px;padding:22px 0;background:var(--surf);box-shadow:1.5px 0 0 var(--line)}
+  .rail nav{position:relative;display:flex;flex-direction:column;gap:6px}
+  .rail nav button{position:relative;z-index:1;display:grid;justify-items:center;gap:4px;width:76px;min-height:64px;padding-top:10px;border:0;border-radius:16px;background:none;color:var(--dim);font:700 12px/1 var(--c)}
+  .rail nav button[aria-current]{color:var(--ink)}
+  .rail [data-pill]{position:absolute;left:0;top:0;width:76px;height:64px;border-radius:16px;background:var(--board);box-shadow:inset 0 0 0 1.5px var(--line)}
+}
+.logo{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--tool);color:var(--bg);font:800 24px/1 var(--c)}
+.pad{padding:4px 18px 28px;display:grid;gap:18px}
+@container (min-width:900px){.pad{padding:32px 40px 48px;max-width:1180px}}
+.h1{font-family:var(--c);font-size:36px;font-weight:800;line-height:1}
+@container (min-width:900px){.h1{font-size:46px}}
+
+/* pannello */
+.dash{display:grid;gap:18px}
+@container (min-width:900px){.dash{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}}
+.board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:14px 10px 10px;border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.slot{position:relative;display:grid;justify-items:center;gap:2px;padding:14px 2px 8px}
+.slot::before{content:"";position:absolute;top:4px;width:12px;height:6px;border-radius:0 0 6px 6px;background:var(--dim);opacity:.7}
+.slot svg{width:66%;max-width:min(96px,18cqw);height:auto;transform-origin:50% 0;will-change:transform}
+.slot .t-ok path{fill:var(--tool)}
+.slot .t-warn path{fill:color-mix(in srgb,var(--warn-l) 14%,transparent);stroke:var(--warn-l);stroke-width:2.4;stroke-dasharray:5 4}
+.slot .t-overdue path{fill:color-mix(in srgb,var(--red-l) 14%,transparent);stroke:var(--red-l);stroke-width:2.4;stroke-dasharray:5 4}
+.slot span{font:700 13px/1.15 var(--c);text-align:center}
+.slot small{font:700 12px/1 var(--c)}
+.tag{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:end;padding:16px 18px 16px 34px;border-radius:6px 18px 18px 6px;background:var(--surf);box-shadow:0 0 0 1.5px var(--line),0 6px 14px rgb(0 0 0/.06);transform-origin:16px 50%}
+.tag::before{content:"";position:absolute;left:12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.tag .k{grid-column:1/-1;font:700 14px/1 var(--c);color:var(--dim)}
+.tag h2{font-family:var(--c);font-size:24px;font-weight:800;line-height:1.05}
+.tag .big{text-align:right;line-height:.9}
+.tag .big .n{font-size:54px}
+.tag .big small{display:block;font:700 14px/1.2 var(--c);color:var(--dim)}
+/* metro pieghevole: da un cambio olio al successivo */
+.rule{position:relative;height:44px;border-radius:4px;background:var(--rule);overflow:hidden;box-shadow:inset 0 -2px 0 rgb(0 0 0/.15)}
+.rule::before{content:"";position:absolute;inset:0 0 auto;height:14px;background:repeating-linear-gradient(90deg,#16211C 0 1.5px,transparent 1.5px 10%),repeating-linear-gradient(90deg,#16211C 0 1px,transparent 1px 2%);background-size:100% 14px,100% 7px;background-repeat:no-repeat;opacity:.8}
+.rule .m{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red);will-change:transform}
+.rule .m::after{content:"";position:absolute;bottom:0;left:-6px;border:7.5px solid transparent;border-bottom-color:var(--red)}
+.rule .lb{position:absolute;left:8px;right:8px;bottom:5px;display:flex;justify-content:space-between;font:700 12px/1 var(--c);color:#16211C}
+.odo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.odo .n{font-size:32px;line-height:1}
+.alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--surf);box-shadow:0 0 0 2px var(--red)}
+.alert svg{color:var(--red)}
+.alert b{display:block;font-family:var(--c);font-size:18px}
+.blk{display:grid;gap:10px}
+.blk h2{font:700 16px/1 var(--c);color:var(--dim)}
+.docs{display:grid;gap:8px}
+.doc{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:0 16px 0 30px;border-radius:6px 14px 14px 6px;background:var(--surf);box-shadow:0 0 0 1.5px var(--line);position:relative}
+.doc::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}
+.doc b{font-family:var(--c);font-size:18px}
+.doc span{text-align:right;font-size:14px}
+
+/* manutenzione */
+.tags{display:grid;gap:12px}
+@container (min-width:900px){.tags{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+.it{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:center;padding:14px 14px 14px 34px;border-radius:6px 18px 18px 6px;background:var(--surf);box-shadow:0 0 0 1.5px var(--line);transform-origin:16px 50%}
+.it::before{content:"";position:absolute;left:12px;top:24px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.it .ico{grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;border-radius:12px}
+.it .ico svg{width:40px;height:40px;transform-origin:50% 10%}
+.it h3{font-family:var(--c);font-size:19px;font-weight:800;line-height:1.1}
+.it p{font-size:14px;color:var(--dim)}
+.it .ft{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:10px;border-top:1.5px dashed var(--line)}
+.it .ft .n{font-size:24px}
+.it.overdue{box-shadow:0 0 0 2px var(--red)}
+
+/* foglio */
+.sheet{background:var(--surf);border-radius:22px 22px 0 0;box-shadow:0 -10px 36px rgb(0 0 0/.22);--grab:var(--dim)}
+@container (min-width:900px){.sheet{border-radius:22px}}
+.sf{display:grid;gap:14px;padding:2px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.sf h2{font-family:var(--c);font-size:30px;font-weight:800}
+.kmin{display:flex;align-items:baseline;gap:8px;padding:6px 16px;border-radius:14px;background:var(--rule);color:#16211C;box-shadow:inset 0 -3px 0 rgb(0 0 0/.15)}
+.kmin input{flex:1;width:100%;border:0;background:none;color:#16211C;font:800 52px/1.1 var(--c);font-variant-numeric:tabular-nums;outline:none}
+.kmin input:focus-visible{outline:none}
+.kmin:focus-within{outline:3px solid var(--focus);outline-offset:3px}
+.kmin input[aria-invalid=true]{color:#9B1710}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.err{min-height:20px;color:var(--red);font-weight:700;font-size:14px}
+.toast{position:relative;display:grid;gap:2px;min-width:240px;max-width:340px;padding:12px 18px 12px 34px;border-radius:6px 16px 16px 6px;background:var(--tool);color:var(--bg);box-shadow:0 10px 26px rgb(0 0 0/.25);font-family:var(--f);transform-origin:16px 50%}
+.toast::before{content:"";position:absolute;left:12px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--bg)}
+.toast b{font-family:var(--c);font-size:17px}
+.toast span{font-size:14px;opacity:.8}
+
+/* installa */
+.inst{position:absolute;inset:0;overflow-y:auto;padding:50px 18px 24px;display:grid;align-content:start;gap:18px}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--board)}
+.seg button{min-height:46px;border:0;border-radius:12px;background:none;color:var(--dim);font:700 16px/1 var(--c)}
+.seg button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:0 0 0 1.5px var(--line),0 2px 0 var(--line)}
+.how{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+@container (max-width:420px){.how{grid-template-columns:1fr}.how .demo{justify-self:center}}
+.how ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.how li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px 10px 30px;border-radius:6px 14px 14px 6px;background:var(--surf);box-shadow:0 0 0 1.5px var(--line);font-size:15px;line-height:1.3;transform-origin:14px 50%}
+.how li::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}
+.how li b{font-family:var(--c);font-size:20px}
+.land{position:absolute;inset:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding:48px 64px}
+.land h1{font-family:var(--c);font-size:68px;font-weight:800;line-height:.98;margin:22px 0 16px}
+.land p{font-size:19px;color:var(--dim);max-width:30em}
+.land .wall{position:relative;padding:28px;border-radius:24px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;gap:22px;justify-items:center}
+.land .wall .board{box-shadow:none;padding:0;width:100%}
+.land .qtag{position:relative;display:flex;gap:16px;align-items:center;padding:16px 20px 16px 38px;border-radius:6px 20px 20px 6px;background:var(--surf);box-shadow:0 0 0 1.5px var(--line),0 10px 24px rgb(0 0 0/.1);transform-origin:50% -30px;max-width:420px}
+.land .qtag::before{content:"";position:absolute;left:50%;top:-30px;width:1.5px;height:30px;background:var(--dim)}
+.land .qtag b{display:block;font-family:var(--c);font-size:20px}
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<script>
+{
+const I = RK.icon, f = RK.fmt, D = RK.data
+// Sagome degli attrezzi (viewBox 64): tanica d'olio, flacone, catena, pastiglia, gomma, candela
+const TOOL = {
+  olio: 'M8 30h28l12-12 8 3-12 13v22H8zM13 20h16v8H13z',
+  freni: 'M26 6h12v8h5v44H21V14h5zM25 30h14v14H25z',
+  catena: 'M4 24h26a8 8 0 0 1 0 16H4a8 8 0 0 1 0-16zm4 5a3 3 0 0 0 0 6h18a3 3 0 0 0 0-6zM34 24h26a8 8 0 0 1 0 16H34a8 8 0 0 1 0-16zm4 5a3 3 0 0 0 0 6h18a3 3 0 0 0 0-6z',
+  pastiglie: 'M6 24q26-16 52 0v20q-26-12-52 0zM14 32a3 3 0 1 0 .1 0zM46 32a3 3 0 1 0 .1 0z',
+  gomme: 'M32 6a26 26 0 1 1-.1 0zM32 19a13 13 0 1 0 .1 0z',
+  candele: 'M28 4h8v10h6v8h-4v8h6v6h-6v16h-3v8h-2v-8h-3V36h-6v-6h6v-8h-4v-8h6z',
+}
+const tool = (id, st, s) => `<svg viewBox="0 0 64 64" class="t-${st}" aria-hidden="true"${s ? ` width="${s}" height="${s}"` : ''}><path fill-rule="evenodd" d="${TOOL[id]}"/></svg>`
+const short = (i) => i.label.split(':')[0].replace('Pressione e usura gomme', 'Gomme').replace('Pastiglie freno anteriori', 'Pastiglie').replace('Olio motore e filtro', 'Olio e filtro')
+const board = () => `<div class="board peg" role="img" aria-label="Pannello attrezzi: ${D.items.filter((i) => i.status !== 'ok').map((i) => `${i.label} ${RK.label[i.status].toLowerCase()}`).join(', ')}">${D.items.map((i) => `<div class="slot" id="s-${i.id}">${tool(i.id, i.status)}<span>${short(i)}</span>${i.status !== 'ok' ? `<small class="st ${i.status}">${i.status === 'overdue' ? 'Scaduta' : `${f(i.left)} ${i.unit}`}</small>` : ''}</div>`).join('')}</div>`
+const pos = (km) => Math.min(1, Math.max(0, (km - D.oilAt) / D.oilEvery))
+
+window.DIR = {
+  name: 'D · Pannello attrezzi',
+  tagline: 'Pannello dell\'officina con le sagome. Quello che è da fare manca dal pannello e ne resta l\'ombra; «Fatta» lo riappende. Movimento con peso: le cose cadono, oscillano sul gancio e si fermano.',
+  motion: {
+    view: { spring: [220, 20], in: () => [{ opacity: 0, transform: 'translateY(-22px) rotate(-1.2deg)', transformOrigin: '50% 0' }, { opacity: 1, transform: 'none', transformOrigin: '50% 0' }], out: () => [{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], outDur: 150 },
+    app: { spring: [200, 22], in: () => [{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], out: () => [{ opacity: 1 }, { opacity: 0, transform: 'translateY(20px)' }], outDur: 180 },
+    sheet: [260, 28], pill: [600, 36], toast: [260, 14],
+  },
+  shell: () => `
+    <aside class="rail"><span class="logo">R</span><nav aria-label="Sezioni"><i data-pill></i><button data-go="dash">${I.gauge()}Cruscotto</button><button data-go="maint">${I.wrench()}Manutenz.</button><button data-soon>${I.list()}Interventi</button><button data-soon>${I.file()}Documenti</button><button data-soon>${I.garage()}Garage</button></nav>
+      <button class="ib" data-soon aria-label="Account" style="margin-top:auto">${I.user(20)}</button></aside>
+    <div class="hd"><div class="who"><b>${D.bike.make} ${D.bike.model}</b><span class="dim c" style="font-weight:600">${D.bike.plate}</span></div><button class="ib" data-soon aria-label="Account">${I.user(20)}</button></div>
+    <div class="viewport"><div class="view"></div></div>
+    <nav class="tabs" aria-label="Sezioni"><i data-pill></i><button data-go="dash">${I.gauge()}Cruscotto</button><button data-go="maint">${I.wrench()}Manutenzione</button><button data-soon>${I.list()}Interventi</button><button data-soon>${I.file()}Documenti</button></nav>`,
+  dash: () => {
+    const h = RK.hero(), od = RK.overdue()
+    return `<div class="pad"><h1 class="sr" tabindex="-1">Cruscotto</h1><div class="dash">${board()}
+      <div style="display:grid;gap:18px">
+      <section class="tag" aria-label="Prossimo intervento"><span class="k">Prossimo intervento: <span class="st ${h.status}">${RK.label[h.status]}</span></span><h2>${h.label}</h2><div class="big"><span class="n" id="big">${f(h.left)}</span><small>${RK.leftText(h)}</small></div></section>
+      <div class="rule" role="img" aria-label="${Math.round(h.progress * 100)}% dell'intervallo tra un cambio olio e l'altro"><i class="m" id="mk" style="transform:translateX(calc(${pos(D.km)} * (var(--rw,300px) - 3px)))"></i><div class="lb"><span>${f(D.oilAt)}</span><span>${f(D.oilAt + D.oilEvery)}</span></div></div>
+      <div class="odo"><div><span class="dim c" style="font-weight:700">Contachilometri</span><div class="n" id="odo">${f(D.km)} km</div></div><button class="btn y" data-act="sheet">${I.plus(18)}Aggiorna km</button></div>
+      ${od.map((i) => `<div class="alert" role="note">${I.alert(24)}<div><b>${i.label}</b><span class="dim">Scaduta da ${Math.abs(i.left)} giorni</span></div><button class="btn sm" data-done="${i.id}">Fatta</button></div>`).join('')}
+      <section class="blk"><h2>Documenti</h2><div class="docs">${D.docs.map((d) => `<div class="doc"><b>${d.k}</b><span><span class="st ${d.status}">tra ${d.days} giorni</span><br><span class="dim">${d.due}</span></span></div>`).join('')}</div></section></div>
+      </div></div>`
+  },
+  maint: () => `<div class="pad"><div><h1 class="h1" tabindex="-1">Manutenzione</h1><p class="dim" style="font-size:16px;margin-top:6px">Ogni voce scade al primo traguardo tra km e mesi.</p></div>
+    <div class="tags">${RK.sorted().map((i) => `<article class="it ${i.status}" id="r-${i.id}"><span class="ico peg">${tool(i.id, i.status)}</span><h3>${i.label}</h3><p>${i.every}</p>
+      <div class="ft"><span><span class="n">${f(i.left)}</span> <span class="dim c" style="font-weight:600">${RK.leftText(i)}</span><br><span class="st ${i.status}">${RK.label[i.status]}</span></span><button class="btn g sm" data-done="${i.id}">${I.check(18)}Fatta</button></div></article>`).join('')}</div></div>`,
+  sheet: () => `<form class="sf" data-km novalidate><h2 id="sh-t">Aggiorna km</h2><p class="dim">Ultima lettura ${f(D.km)} km</p>
+    <label class="kmin"><span class="sr">Km attuali</span><input inputmode="numeric" autocomplete="off" value="${f(D.km + 120)}"><b class="c">km</b></label>
+    <div class="steps"><button type="button" class="btn g sm" data-step="-100">${I.minus(16)}100</button><button type="button" class="btn g sm" data-step="100">${I.plus(16)}100</button><button type="button" class="btn g sm" data-step="1000">${I.plus(16)}1.000</button></div>
+    <p class="err" data-err aria-live="polite"></p><button class="btn" type="submit">Salva lettura</button></form>`,
+  install: (c) => c.desk ? `<main class="land"><section><span class="logo">R</span>
+      <h1 tabindex="-1">Sai sempre cosa manca alla tua moto.</h1>
+      <p>Ogni voce del libretto ha la sua sagoma: quando è ora di farla, Revkeeper te lo dice prima, a km o a mesi. Gratis, in italiano, anche senza rete.</p>
+      <p style="margin-top:28px"><button class="btn g" data-go="dash">Usala dal computer</button></p></section>
+      <section class="wall peg">${board()}<div class="qtag">${RK.qr(104)}<div><b>È fatta per il telefono</b><span class="dim">Inquadra il codice con la fotocamera per aprirla e installarla.</span></div></div></section></main>`
+    : `<main class="inst"><span class="logo">R</span><h1 class="h1" tabindex="-1">Installala sul telefono</h1>
+      <div class="seg" role="group" aria-label="Telefono"><button data-os="ios" aria-pressed="${c.os === 'ios'}">iPhone</button><button data-os="android" aria-pressed="${c.os === 'android'}">Android</button></div>
+      <div class="how">${RK.demo(c.os)}<ol>${RK.steps(c.os).map((t, k) => `<li><b>${k + 1}</b>${t}</li>`).join('')}</ol></div>
+      <button class="btn g" data-go="dash">Continua nel browser</button></main>`,
+  mount: (screen, root, c, x) => {
+    const rule = root.querySelector('.rule')
+    if (rule) rule.style.setProperty('--rw', rule.clientWidth + 'px')
+    if (c.reduce) return
+    const v = root.querySelector('.view:last-child') || root
+    // pendolo: si appende e oscilla sul gancio
+    const swing = (el, delay = 0, deg = 14) => el.animate([{ transform: `rotate(${deg}deg)` }, { transform: 'none' }], { ...RK.spring(160, 7), delay })
+    if (screen === 'dash' || screen === 'install') {
+      if (!x.fromKm && !x.done) v.querySelectorAll('.slot svg').forEach((s, k) => swing(s, 120 + k * 60, k % 2 ? -12 : 12))
+      const tg = v.querySelector('.tag') || v.querySelector('.qtag')
+      if (tg && !x.done) swing(tg, x.fromKm ? 0 : 300, x.fromKm ? 4 : 7)
+      const mk = v.querySelector('#mk')
+      if (mk && rule) { const w = rule.clientWidth - 3; mk.animate([{ transform: `translateX(${(x.fromKm ? pos(x.fromKm) : 0) * w}px)` }, { transform: `translateX(${pos(D.km) * w}px)` }], { duration: 800, delay: x.fromKm ? 0 : 250, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
+    }
+    if (screen === 'maint' && !x.done) v.querySelectorAll('.it').forEach((t, k) => swing(t, 40 + k * 55, 3))
+    if (x.done) {
+      const s = v.querySelector(`#s-${x.done} svg`) || v.querySelector(`#r-${x.done} .ico svg`)
+      // l'attrezzo torna sul pannello: cade sul gancio e oscilla
+      s?.animate([{ transform: 'translateY(-40px) rotate(-20deg)', opacity: 0 }, { transform: 'translateY(0) rotate(10deg)', opacity: 1, offset: .35 }, { transform: 'rotate(-5deg)', offset: .6 }, { transform: 'rotate(2deg)', offset: .8 }, { transform: 'none' }], { duration: 900, easing: 'ease-out' })
+      const r = v.querySelector(`#r-${x.done}`); if (r) swing(r, 0, 3)
+    }
+  },
+  onStep: (input, step, reduce) => { if (!reduce) input.animate([{ transform: `translateY(${step > 0 ? -8 : 8}px)` }, { transform: 'none' }], RK.spring(400, 14)) },
+}
+RK.boot()
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<title>Revkeeper direzioni</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: una scelta da fare in fretta
+   IDEA un banco di prova: cinque moto nello stesso box, ognuna col suo carattere
+   PICTURE le schermate vere di ogni direzione, chiaro e scuro affiancati
+   COLOUR bianco e grafite neutri, così parlano solo le direzioni
+   TYPE system-ui
+   LAYOUT griglia di schede a tutta larghezza; su telefono una colonna */
+:root{color-scheme:light dark;--bg:light-dark(#F3F4F5,#15181B);--card:light-dark(#FFFFFF,#1E2226);--ink:light-dark(#14171A,#ECEFF2);--dim:light-dark(#525A63,#A6AFB8);--line:light-dark(#DDE1E5,#2E343A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.lead{max-width:62ch;color:var(--dim);margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:28px}
+.c{display:grid;grid-template-rows:auto 1fr;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.c img{width:100%;height:auto;display:block;background:#888}
+.b{display:grid;gap:12px;padding:18px 20px 20px;align-content:start}
+.b h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.b p{margin:0}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw i{width:30px;height:30px;border-radius:8px;box-shadow:inset 0 0 0 1px rgb(127 127 127/.35)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--dim);font-weight:600}
+dd{margin:0}
+.go{justify-self:start;display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
+.go:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.foot{color:var(--dim);font-size:14px;margin-top:24px;max-width:70ch}
+</style>
+
+<div class="band">
+  <h1>Revkeeper: cinque direzioni</h1>
+  <p class="lead">Ogni prototipo ha Installa (iPhone, Android e landing desktop), Cruscotto, Manutenzione e il foglio "Aggiorna km", in chiaro e scuro, a 375 e 1440 px. Le animazioni sono vere: prova a salvare i km, a segnare una voce come fatta e a trascinare giù il foglio.</p>
+  <div class="grid" id="g"></div>
+  <p class="foot">Stessi dati di esempio in tutte: Honda Africa Twin a 18.240 km. Con «Movimento: Ridotto» (o la preferenza di sistema) le transizioni diventano dissolvenze brevi e la dimostrazione d'installazione resta ferma sul passo chiave. Interventi, Documenti, Garage e Account compaiono solo nella navigazione.</p>
+</div>
+
+<script>
+{
+const D = [
+  { f: 'quadrante', n: 'A · Quadrante', c: 'Strumentazione analogica: ogni scadenza è una lancetta che avanza verso la zona rossa.', sw: ['#F4F4F0', '#101318', '#E8590C', '#C21F17', '#0C0F13', '#8FD6FF'], t: 'Saira a larghezza variabile: cifre espanse e sottili, etichette condensate', s: 'Quadranti tondi, superfici smaltate, angoli 20–28 px', m: 'Lancetta con inerzia (molla che oscilla e si posa), rulli del contachilometri, schermate che ruotano di 3° come una ghiera' },
+  { f: 'segnaletica', n: 'B · Segnaletica', c: 'Cartelli stradali: le scadenze sono mete con la distanza, la manutenzione è una fila di cippi.', sw: ['#FFFFFF', '#1650A6', '#FFC20E', '#BF2318', '#2B313A', '#12161C'], t: 'Titillium Web: nero per le distanze, semibold per le mete', s: 'Pannelli con filetto bianco interno, frecce piene, cippi arrotondati', m: 'Cambio di corsia: scorrimento laterale senza rimbalzo, la moto avanza sulla strada, le frecce spingono avanti' },
+  { f: 'livrea', n: 'C · Livrea', c: 'Livrea da corsa: campi di colore pieni, strisce diagonali, numeri di gara sulle tabelle.', sw: ['#FFFFFF', '#0B4F4A', '#FFD21F', '#E2531B', '#B42318', '#061A18'], t: 'Big Shoulders Display per i numeri, Figtree per i testi', s: 'Tagli diagonali, angoli smussati, strisce inclinate', m: 'In piega: entrate inclinate che si raddrizzano con un leggero rimbalzo, la tabella del numero gira, la barra si riempie' },
+  { f: 'pannello', n: 'D · Pannello attrezzi', c: 'Pannello dell\'officina con le sagome: quello che è da fare manca e ne resta l\'ombra.', sw: ['#D6DED6', '#22302A', '#F2C230', '#8F5200', '#B42318', '#111815'], t: 'Barlow Semi Condensed per etichette e numeri, Barlow per i testi', s: 'Pannello forato, sagome tratteggiate, cartellini con l\'occhiello, pulsanti che affondano', m: 'Peso e pendolo: gli attrezzi si appendono e oscillano, «Fatta» riappende l\'attrezzo, il metro segna i km' },
+  { f: 'itinerario', n: 'E · Itinerario', c: 'Carta stradale: ogni voce è una tappa alla sua distanza vera e tu sei il puntino blu.', sw: ['#FFFFFF', '#C2185B', '#2A6FB0', '#C7D6BA', '#1A1F24', '#0F151B'], t: 'Instrument Sans, stretta per le etichette sulla mappa', s: 'Mappa a curve di livello, schede flottanti, pillole', m: 'Zoom da mappa tra le schermate, tappe che scorrono verso di te quando aggiorni i km, itinerario che si traccia' },
+]
+document.getElementById('g').innerHTML = D.map((d) => `<article class="c"><img src="img/${d.f}.webp" width="508" height="373" alt="${d.n}: cruscotto in tema chiaro e scuro" loading="lazy">
+  <div class="b"><h2>${d.n}</h2><p>${d.c}</p><div class="sw" aria-label="Palette">${d.sw.map((c) => `<i style="background:${c}" title="${c}"></i>`).join('')}</div>
+  <dl><dt>Tipografia</dt><dd>${d.t}</dd><dt>Forme</dt><dd>${d.s}</dd><dt>Movimento</dt><dd>${d.m}</dd></dl>
+  <a class="go" href="${d.f}.html">Apri il prototipo</a></div></article>`).join('')
+}
+</script>

@@ -1,0 +1,82 @@
+/* Cornice comune dei prototipi: barra di controllo neutra + palco. Lo stile di ogni direzione sta nel suo file. */
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#d9dcdf;color:#15181c;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+@media (prefers-color-scheme:dark){body{background:#1b1e22;color:#e8eaed}}
+:root[data-theme=light] body{background:#d9dcdf;color:#15181c}
+:root[data-theme=dark] body{background:#1b1e22;color:#e8eaed}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* barra prototipo */
+.pt{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(16px,env(safe-area-inset-left,0px));background:rgb(255 255 255/.92);border-bottom:1px solid rgb(0 0 0/.12);backdrop-filter:blur(8px)}
+@media (prefers-color-scheme:dark){.pt{background:rgb(28 31 35/.94);border-color:rgb(255 255 255/.12)}}
+:root[data-theme=light] .pt{background:rgb(255 255 255/.92);border-color:rgb(0 0 0/.12)}
+:root[data-theme=dark] .pt{background:rgb(28 31 35/.94);border-color:rgb(255 255 255/.12)}
+.pt b{font-size:15px}
+.pt a{color:inherit;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.pt .grp{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:rgb(127 127 127/.16)}
+.pt .grp span{font-size:12px;padding:0 6px;opacity:.8}
+.pt button{font:600 13px/1 inherit;font-family:inherit;color:inherit;background:transparent;border:0;border-radius:8px;min-height:40px;padding:0 10px;cursor:pointer}
+.pt button[aria-pressed=true]{background:#15181c;color:#fff}
+@media (prefers-color-scheme:dark){.pt button[aria-pressed=true]{background:#e8eaed;color:#15181c}}
+:root[data-theme=light] .pt button[aria-pressed=true]{background:#15181c;color:#fff}
+:root[data-theme=dark] .pt button[aria-pressed=true]{background:#e8eaed;color:#15181c}
+.pt button:focus-visible,.pt a:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.note{margin:10px auto 0;max-width:1440px;padding:0 max(16px,env(safe-area-inset-left,0px));font-size:13px;opacity:.75}
+
+/* palco: 375 = telefono con cornice, 1440 = desktop fluido fino a 1440 */
+.wrap{padding:18px max(16px,env(safe-area-inset-left,0px)) 48px;display:grid;justify-items:center}
+.stage{position:relative;overflow:hidden;container-type:inline-size;isolation:isolate;background:var(--bg);color:var(--ink)}
+.stage.w375{width:375px;max-width:100%;height:min(812px,calc(100svh - 120px));min-height:640px;border-radius:44px;box-shadow:0 0 0 10px #101214,0 0 0 11px #3a3f45,0 30px 60px rgb(0 0 0/.3)}
+.stage.w1440{width:100%;max-width:1440px;height:min(900px,calc(100svh - 110px));min-height:640px;border-radius:14px;box-shadow:0 0 0 1px rgb(0 0 0/.2),0 20px 50px rgb(0 0 0/.2)}
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.viewport{position:relative;flex:1;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.view.leaving{pointer-events:none}
+.stage :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.stage button{font-family:inherit;cursor:pointer}
+.stage .tap{min-height:44px;min-width:44px}
+
+/* foglio */
+.scrim{position:absolute;inset:0;z-index:40;background:var(--scrim,rgb(0 0 0/.42));opacity:0}
+.sheet{position:absolute;z-index:41;left:0;right:0;bottom:0;max-height:88%;display:flex;flex-direction:column;touch-action:none;will-change:transform}
+.sheet .grab{display:grid;place-items:center;height:28px;cursor:grab}
+.sheet .grab::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--grab,currentColor);opacity:.45}
+.sheet .sb{overflow:auto;touch-action:pan-y}
+@container (min-width:900px){.sheet{left:50%;right:auto;bottom:auto;top:50%;width:460px;margin:-210px 0 0 -230px}.sheet .grab{display:none}}
+
+/* toast */
+.toasts{position:absolute;z-index:60;left:12px;right:12px;top:12px;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.toasts>*{pointer-events:auto}
+
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* dimostrazione installazione: ciclo di 7 s, solo transform e opacity */
+.demo{width:200px;aspect-ratio:9/17;border-radius:30px;padding:8px;background:var(--demo-frame,#111);flex:none}
+.d-scr{position:relative;height:100%;border-radius:23px;overflow:hidden;background:var(--demo-bg,#fff);color:var(--demo-ink,#111);font-size:10px}
+.d-url{display:flex;justify-content:space-between;align-items:center;margin:22px 10px 0;padding:6px 8px;border-radius:9px;background:var(--demo-chip,#eee)}
+.d-menu{display:grid;font-style:normal}
+.d-pg{display:grid;gap:7px;padding:14px 12px}
+.d-pg i{display:block;height:8px;border-radius:4px;background:var(--demo-chip,#eee)}
+.d-tool{position:absolute;left:0;right:0;bottom:0;height:42px;display:grid;place-items:center;background:var(--demo-chip,#eee)}
+.d-share{display:grid;font-style:normal}
+.d-sh{position:absolute;left:6px;right:6px;bottom:6px;border-radius:14px;padding:6px;background:var(--demo-sheet,#fff);box-shadow:0 -6px 24px rgb(0 0 0/.18);transform:translateY(110%);animation:d-sh 7s infinite}
+.demo[data-os=android] .d-sh{top:50px;bottom:auto;left:auto;width:70%;transform-origin:top right;transform:scale(.6);opacity:0;animation-name:d-sh-a}
+.d-sh p{margin:0;padding:8px;border-radius:8px}
+.d-hit{position:relative;font-weight:700}
+.d-hit::after{content:"";position:absolute;inset:0;border-radius:8px;background:var(--demo-hit,#ffd400);opacity:0;mix-blend-mode:multiply;animation:d-hit 7s infinite}
+.d-home{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;background:var(--demo-home,#223);color:#fff;opacity:0;animation:d-home 7s infinite}
+.d-app{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--demo-app,#e33);font:800 24px/1 inherit;transform:scale(.3);animation:d-app 7s infinite}
+.d-tap{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:var(--demo-tap,rgb(0 0 0/.35));left:50%;top:calc(100% - 21px);opacity:0;animation:d-tap 7s infinite}
+.demo[data-os=android] .d-tap{left:calc(100% - 22px);top:36px;animation-name:d-tap-a}
+@keyframes d-tap{0%,8%{opacity:0;transform:scale(1.6)}13%{opacity:1;transform:scale(1)}17%{opacity:0;transform:scale(.8)}36%{opacity:0;transform:translate(0,-40px) scale(1.6)}41%{opacity:1;transform:translate(0,-40px) scale(1)}46%,100%{opacity:0;transform:translate(0,-40px) scale(.8)}}
+@keyframes d-tap-a{0%,8%{opacity:0;transform:scale(1.6)}13%{opacity:1;transform:scale(1)}17%{opacity:0;transform:scale(.8)}36%{opacity:0;transform:translate(-50px,74px) scale(1.6)}41%{opacity:1;transform:translate(-50px,74px) scale(1)}46%,100%{opacity:0;transform:translate(-50px,74px) scale(.8)}}
+@keyframes d-sh{0%,16%{transform:translateY(110%)}24%,58%{transform:translateY(0)}66%,100%{transform:translateY(110%)}}
+@keyframes d-sh-a{0%,16%{transform:scale(.6);opacity:0}22%,58%{transform:none;opacity:1}64%,100%{transform:scale(.6);opacity:0}}
+@keyframes d-hit{0%,38%{opacity:0}42%,58%{opacity:1}62%,100%{opacity:0}}
+@keyframes d-home{0%,60%{opacity:0}66%,94%{opacity:1}100%{opacity:0}}
+@keyframes d-app{0%,62%{transform:scale(.3)}70%{transform:scale(1.08)}76%,100%{transform:scale(1)}}
+.stage[data-reduce] .demo *{animation:none!important}
+.stage[data-reduce] .d-sh{transform:none!important;opacity:1!important}
+.stage[data-reduce] .d-hit::after{opacity:1}
+@media (prefers-reduced-motion:reduce){.demo *{animation:none!important}.d-sh{transform:none!important;opacity:1!important}.d-hit::after{opacity:1}}

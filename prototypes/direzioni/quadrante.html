@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Revkeeper Quadrante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* VOICE everyday, preciso e calmo
+   IDEA la strumentazione analogica: ogni scadenza è una lancetta che va verso la zona rossa
+   PICTURE il quadrante grande del cruscotto con la lancetta viva
+   COLOUR smalto bianco e inchiostro, rosso fondo-scala, arancio lancetta; di notte retroilluminazione ghiaccio
+   TYPE Saira: espanso sottile per le cifre, condensato per le etichette
+   LAYOUT telefono: quadrante in alto, liste sotto; desktop: barra laterale, quadrante a sinistra, liste a destra */
+.stage{--f:"Saira",system-ui,sans-serif;font-family:var(--f);font-stretch:100%}
+.stage[data-t=light]{--bg:#F4F4F0;--face:#FFFFFF;--ink:#101318;--dim:#4F5660;--line:#D9DBD6;--tick:#2A2F36;--red:#C21F17;--needle:#E8590C;--ok:#17703F;--warn:#8F5400;--focus:#1D4ED8;--chip:#ECEDE8;--scrim:rgb(16 19 24/.45);--glow:transparent;--demo-frame:#101318;--demo-bg:#fff;--demo-chip:#ECEDE8;--demo-sheet:#fff;--demo-hit:#FFD9C7;--demo-home:#101318;--demo-app:#E8590C}
+.stage[data-t=dark]{--bg:#0C0F13;--face:#151A21;--ink:#EAF0F5;--dim:#A3ADB8;--line:#262D36;--tick:#C9D6E2;--red:#FF6A5C;--needle:#FF8A3D;--ok:#5FD39C;--warn:#FFB44A;--focus:#8FD6FF;--chip:#1D232B;--scrim:rgb(0 0 0/.6);--glow:rgb(143 214 255/.16);--demo-frame:#000;--demo-bg:#151A21;--demo-ink:#EAF0F5;--demo-chip:#262D36;--demo-sheet:#1D232B;--demo-hit:#5a3a2a;--demo-home:#000;--demo-app:#FF8A3D}
+.stage h1,.stage h2,.stage h3,.stage p{margin:0}
+.num{font-variant-numeric:tabular-nums;font-stretch:125%;font-weight:300;letter-spacing:-.02em}
+.lab{font-stretch:80%;font-weight:600;font-size:13px;color:var(--dim)}
+.st{font-stretch:85%;font-weight:700;font-size:13px}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.overdue{color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:24px;font:700 16px/1 var(--f);font-stretch:90%;background:var(--ink);color:var(--bg);transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn{white-space:nowrap}.kmin input:focus-visible{outline:none}.odo .lab{display:block}.btn.sm{min-height:44px;padding:0 14px;font-size:14px}
+
+/* guscio */
+.top{display:flex;align-items:center;gap:10px;padding:46px 18px 8px}
+.top .who{flex:1;display:grid}
+.top b{font-size:17px;font-stretch:90%}
+.top small{color:var(--dim);font-size:13px}
+.av{width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);color:var(--ink);display:grid;place-items:center}
+.tabs{position:relative;display:flex;padding:6px 8px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}
+.tabs button{flex:1 1 0;width:0;display:grid;justify-items:center;gap:3px;min-height:52px;padding-top:8px;border:0;background:none;color:var(--dim);font:600 12px/1 var(--f);font-stretch:85%}
+.tabs button[aria-current]{color:var(--ink)}
+.tabs [data-pill]{position:absolute;left:0;top:-1px;width:calc((100% - 16px)/4);height:3px;display:flex;justify-content:center;pointer-events:none}
+.tabs [data-pill]::before{content:"";width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--needle)}
+.side{display:none}
+@container (min-width:900px){
+  .app{flex-direction:row}
+  .tabs,.top{display:none}
+  .side{display:flex;flex-direction:column;gap:22px;width:248px;padding:28px 18px;border-right:1px solid var(--line)}
+  .side nav{position:relative;display:flex;flex-direction:column;gap:2px}
+  .side nav button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--dim);font:600 15px/1 var(--f)}
+  .side nav button[aria-current]{color:var(--ink)}
+  .side [data-pill]{position:absolute;left:0;top:0;width:3px;height:46px;border-radius:2px;background:var(--needle)}
+  .side .bike{display:grid;gap:2px;padding:14px;border-radius:16px;background:var(--face);box-shadow:inset 0 0 0 1px var(--line)}
+  .side .spent{margin-top:auto}
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;font-stretch:110%}
+.brand svg{color:var(--needle)}
+.pad{padding:8px 18px 28px;display:grid;gap:22px}
+@container (min-width:900px){.pad{padding:36px 40px 48px;max-width:1120px}}
+.h1{font-size:30px;font-weight:700;font-stretch:90%;letter-spacing:-.01em;line-height:1.05}
+@container (min-width:900px){.h1{font-size:40px}}
+
+/* quadrante */
+.dash{display:grid;gap:22px}
+@container (min-width:900px){.dash{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:36px}}
+.dial{position:relative;border-radius:28px;background:var(--face);box-shadow:inset 0 0 0 1px var(--line),0 0 60px var(--glow);padding:18px 18px 20px}
+.dial header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.face{position:relative;width:100%;max-width:340px;aspect-ratio:1/.86;margin:6px auto 0}
+.face svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.needle{position:absolute;left:50%;top:58.1%;width:4px;height:41%;margin-left:-2px;border-radius:2px;background:var(--needle);transform-origin:50% 100%;translate:0 -100%;will-change:transform}
+.needle::after{content:"";position:absolute;left:-8px;bottom:-9px;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.read{position:absolute;left:0;right:0;top:69%;display:grid;justify-items:center;text-align:center}
+.read .num{font-size:52px;line-height:.9}
+.read .lab{font-size:14px}
+.dial h2{font-size:21px;font-weight:700;font-stretch:90%}
+.dial .meta{display:flex;justify-content:space-between;gap:12px;margin-top:4px;color:var(--dim);font-size:14px}
+.odo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.digits{display:inline-flex;gap:2px;font-size:22px;font-weight:500;font-stretch:110%;font-variant-numeric:tabular-nums}
+.dg{display:inline-block;width:.68em;height:1.25em;overflow:hidden;border-radius:4px;background:var(--chip);text-align:center;line-height:1.25em}
+.dg i{display:block;font-style:normal;will-change:transform}
+.alert{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--red) 10%,var(--face));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 30%,transparent)}
+.alert svg{color:var(--red);flex:none}
+.alert div{flex:1;display:grid}
+.alert b{font-size:16px}
+.alert span{color:var(--dim);font-size:14px}
+.sec{display:grid;gap:10px}
+.sec h2{font-size:15px;font-weight:700;font-stretch:85%;color:var(--dim)}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mini{display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:18px;background:var(--face);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.mini b{font-size:13px;font-stretch:85%;line-height:1.2}
+.mini .num{font-size:20px;font-weight:400}
+.md{position:relative;width:58px;height:46px}
+.md svg{position:absolute;inset:0}
+.md .needle{height:21px;top:58.1%;width:2px;margin-left:-1px}
+.md .needle::after{left:-4px;bottom:-5px;width:10px;height:10px}
+.docs{display:grid;border-radius:18px;background:var(--face);box-shadow:inset 0 0 0 1px var(--line)}
+.doc{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 16px}
+.doc+.doc{border-top:1px solid var(--line)}
+.doc b{font-weight:600}
+.doc span{text-align:right;font-size:14px;color:var(--dim)}
+
+/* manutenzione */
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--face);box-shadow:inset 0 0 0 1px var(--line)}
+.row .md{grid-row:span 2}
+.row h3{font-size:17px;font-weight:700;font-stretch:90%}
+.row p{font-size:14px;color:var(--dim)}
+.row .bar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.row .left{font-size:15px}
+.row.overdue{box-shadow:inset 0 0 0 1.5px var(--red)}
+@container (min-width:900px){.rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* foglio */
+.sheet{background:var(--face);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgb(0 0 0/.2);--grab:var(--dim)}
+@container (min-width:900px){.sheet{border-radius:28px}}
+.sf{display:grid;gap:16px;padding:4px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.sf h2{font-size:24px;font-weight:700;font-stretch:90%}
+.kmin{position:relative;display:flex;align-items:baseline;gap:8px;padding:10px 18px;border-radius:20px;background:var(--chip)}
+.kmin input{flex:1;width:100%;border:0;background:none;color:var(--ink);font:300 44px/1.1 var(--f);font-stretch:125%;font-variant-numeric:tabular-nums;outline:none}
+.kmin:focus-within{box-shadow:0 0 0 3px var(--focus)}
+.kmin input[aria-invalid=true]{color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.err{min-height:20px;color:var(--red);font-size:14px;font-weight:600}
+.toast{display:grid;gap:2px;min-width:240px;max-width:340px;padding:12px 16px 12px 18px;border-radius:18px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgb(0 0 0/.25);font-family:var(--f)}
+.toast span{opacity:.8;font-size:14px}
+
+/* installa */
+.inst{position:absolute;inset:0;overflow-y:auto;padding:48px 20px 28px;display:grid;align-content:start;gap:20px}
+.inst .seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:24px;background:var(--chip)}
+.inst .seg button{min-height:44px;border:0;border-radius:20px;background:none;color:var(--dim);font:700 15px/1 var(--f)}
+.inst .seg button[aria-pressed=true]{background:var(--face);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.12)}
+.how{display:flex;gap:16px;align-items:center}
+.how ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+.how li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:8px;font-size:15px;line-height:1.35}
+.how li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--needle);font-weight:700;font-size:13px}
+@container (max-width:420px){.how{flex-direction:column;align-items:stretch}.how .demo{align-self:center}}
+.land{position:absolute;inset:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:48px;padding:48px 72px}
+.land h1{font-size:60px;line-height:1.02;font-weight:700;font-stretch:88%;letter-spacing:-.02em;margin:28px 0 16px}
+.land p{font-size:19px;color:var(--dim);max-width:30em}
+.qr{display:flex;gap:20px;align-items:center;margin-top:32px;padding:18px;border-radius:24px;background:var(--face);box-shadow:inset 0 0 0 1px var(--line);max-width:520px}
+.qr svg{border-radius:10px;flex:none}
+.qr div{display:grid;gap:10px;justify-items:start}
+.land .dial{max-width:520px;justify-self:center;width:100%}
+</style>
+</head>
+<body>
+<script src="shared.js"></script>
+<script>
+{
+const I = RK.icon, f = RK.fmt
+const ang = (p) => -135 + 270 * Math.min(1.04, Math.max(0, p))
+// Scala del quadrante: 28 tacche, le ultime 4 in rosso (zona rossa = ultimo 15%)
+const scale = (big) => {
+  const cx = 100, cy = 100, R = 92, n = big ? 28 : 14
+  let t = ''
+  for (let i = 0; i <= n; i++) {
+    const a = (ang(i / n) - 90) * Math.PI / 180, red = i / n > 0.85, long = i % (big ? 4 : 7) === 0
+    const r1 = R - (long ? (big ? 14 : 22) : (big ? 8 : 14))
+    t += `<line x1="${cx + r1 * Math.cos(a)}" y1="${cy + r1 * Math.sin(a)}" x2="${cx + R * Math.cos(a)}" y2="${cy + R * Math.sin(a)}" stroke="${red ? 'var(--red)' : 'var(--tick)'}" stroke-width="${long ? (big ? 3 : 8) : (big ? 1.5 : 5)}" stroke-linecap="round"/>`
+  }
+  return `<svg viewBox="0 0 200 172" aria-hidden="true">${t}</svg>`
+}
+const mini = (i) => `<div class="md">${scale(false)}<div class="needle" data-p="${i.progress}" style="transform:rotate(${ang(i.progress)}deg)"></div></div>`
+const digits = (n) => String(n).padStart(6, '0').split('').map((d) => `<span class="dg"><i data-d="${d}">${d}</i></span>`).join('')
+
+window.DIR = {
+  name: 'A · Quadrante',
+  tagline: 'Strumento analogico. Ogni scadenza è una lancetta con inerzia: entra con un piccolo rimbalzo, i rulli del contachilometri girano, le schermate ruotano come una ghiera.',
+  motion: {
+    view: { spring: [260, 24], in: (d) => [{ opacity: 0, transform: `rotate(${d * 3}deg) translateY(18px)`, transformOrigin: '50% 140%' }, { opacity: 1, transform: 'none', transformOrigin: '50% 140%' }], out: (d) => [{ opacity: 1 }, { opacity: 0, transform: `rotate(${-d * 2}deg)`, transformOrigin: '50% 140%' }], outDur: 160 },
+    app: { spring: [200, 24], in: () => [{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], out: () => [{ opacity: 1 }, { opacity: 0, transform: 'scale(.98)' }], outDur: 200 },
+    sheet: [340, 30], pill: [500, 28], toast: [460, 26],
+  },
+  shell: (c) => `
+    <aside class="side"><div class="brand">${I.gauge(26)}Revkeeper</div>
+      <div class="bike"><b>${RK.data.bike.make} ${RK.data.bike.model}</b><span class="lab">${RK.data.bike.plate}</span></div>
+      <nav aria-label="Sezioni"><i data-pill></i>
+        <button data-go="dash">${I.gauge(20)}Cruscotto</button><button data-go="maint">${I.wrench(20)}Manutenzione</button>
+        <button data-soon>${I.list(20)}Interventi</button><button data-soon>${I.file(20)}Documenti</button><button data-soon>${I.garage(20)}Garage</button><button data-soon>${I.user(20)}Account</button></nav>
+      <div class="spent"><span class="lab">Speso nel ${RK.data.year}</span><div class="num" style="font-size:30px">€ ${RK.data.spent}</div></div></aside>
+    <div class="top"><div class="who"><b>${RK.data.bike.make} ${RK.data.bike.model}</b><small>${RK.data.bike.plate}</small></div><button class="av" data-soon aria-label="Account">${I.user(20)}</button></div>
+    <div class="viewport"><div class="view"></div></div>
+    <nav class="tabs" aria-label="Sezioni"><i data-pill></i>
+      <button data-go="dash">${I.gauge()}Cruscotto</button><button data-go="maint">${I.wrench()}Manutenzione</button><button data-soon>${I.list()}Interventi</button><button data-soon>${I.file()}Documenti</button></nav>`,
+  dash: () => {
+    const h = RK.hero(), od = RK.overdue(), rest = RK.sorted().filter((i) => i !== h && i.status !== 'overdue').slice(0, 3)
+    return `<div class="pad"><h1 class="sr" tabindex="-1">Cruscotto</h1><div class="dash">
+      <section class="dial" aria-label="Prossima manutenzione">
+        <header><span class="lab">Prossimo intervento</span><span class="st ${h.status}">${RK.label[h.status]}</span></header>
+        <div class="face">${scale(true)}<div class="needle" id="ndl" style="transform:rotate(${ang(h.progress)}deg)"></div>
+          <div class="read"><span class="num" id="big">${f(h.left)}</span><span class="lab">${RK.leftText(h)}</span></div></div>
+        <h2>${h.label}</h2><div class="meta"><span>${h.note}</span><span>${Math.round(h.progress * 100)}% dell'intervallo</span></div>
+        <div class="odo"><div><span class="lab">Contachilometri</span><div class="digits" aria-label="${f(RK.data.km)} km">${digits(RK.data.km)}</div></div>
+          <button class="btn" data-act="sheet">${I.plus(18)}Aggiorna km</button></div>
+      </section>
+      <div style="display:grid;gap:22px">
+        ${od.map((i) => `<div class="alert" role="note">${I.alert(22)}<div><b>${i.label}</b><span>Scaduta da ${Math.abs(i.left)} giorni</span></div><button class="btn sm" data-done="${i.id}">Fatta</button></div>`).join('')}
+        <section class="sec"><h2>Poi</h2><div class="minis">${rest.map((i) => `<div class="mini">${mini(i)}<b>${i.label.split(':')[0]}</b><span class="num">${f(i.left)}</span><span class="lab">${RK.leftText(i)}</span></div>`).join('')}</div></section>
+        <section class="sec"><h2>Documenti</h2><div class="docs">${RK.data.docs.map((d) => `<div class="doc"><b>${d.k}</b><span><span class="st ${d.status}">${d.days} giorni</span><br>${d.due}</span></div>`).join('')}</div></section>
+      </div></div></div>`
+  },
+  maint: () => `<div class="pad"><div><h1 class="h1" tabindex="-1">Manutenzione</h1><p class="lab" style="font-size:15px;margin-top:6px">Ogni voce scade al primo traguardo tra km e mesi.</p></div>
+    <div class="rows">${RK.sorted().map((i) => `<article class="row ${i.status}" id="r-${i.id}">${mini(i)}<h3>${i.label}</h3><p>${i.every}</p>
+      <div class="bar"><span><span class="num left">${f(i.left)}</span> <span class="lab">${RK.leftText(i)}</span><br><span class="st ${i.status}">${RK.label[i.status]}</span></span><button class="btn sm ghost" data-done="${i.id}">${I.check(18)}Segna fatta</button></div></article>`).join('')}</div></div>`,
+  sheet: () => `<form class="sf" data-km novalidate><h2 id="sh-t">Aggiorna km</h2><p class="lab" style="font-size:15px">Ultima lettura ${f(RK.data.km)} km</p>
+    <label class="kmin"><span class="sr">Km attuali</span><input inputmode="numeric" autocomplete="off" value="${f(RK.data.km + 120)}"><span class="lab">km</span></label>
+    <div class="steps"><button type="button" class="btn ghost sm" data-step="-100">${I.minus(16)}100</button><button type="button" class="btn ghost sm" data-step="100">${I.plus(16)}100</button><button type="button" class="btn ghost sm" data-step="1000">${I.plus(16)}1.000</button></div>
+    <p class="err" data-err aria-live="polite"></p><button class="btn" type="submit">Salva lettura</button></form>`,
+  install: (c) => c.desk ? `<main class="land"><section><div class="brand">${I.gauge(30)}Revkeeper</div>
+      <h1 tabindex="-1">Sai sempre quanto manca al prossimo tagliando.</h1>
+      <p>Revkeeper conta km e mesi per ogni voce del libretto e ti avvisa prima della scadenza. Gratis, in italiano, funziona anche senza rete.</p>
+      <div class="qr">${RK.qr(116)}<div><b style="font-size:17px">È fatta per il telefono</b><span class="lab" style="font-size:15px">Inquadra il codice con la fotocamera per aprirla e installarla.</span><button class="btn ghost" data-go="dash">Usala dal computer</button></div></div></section>
+      <section class="dial" aria-label="Anteprima del cruscotto"><header><span class="lab">Olio motore e filtro</span><span class="st warn">In scadenza</span></header>
+        <div class="face">${scale(true)}<div class="needle" id="ndl" style="transform:rotate(${ang(0.87)}deg)"></div><div class="read"><span class="num">760</span><span class="lab">km mancanti</span></div></div></section></main>`
+    : `<main class="inst"><div class="brand">${I.gauge(28)}Revkeeper</div><h1 class="h1" tabindex="-1">Installala sul telefono</h1>
+      <div class="seg" role="group" aria-label="Telefono"><button data-os="ios" aria-pressed="${c.os === 'ios'}">iPhone</button><button data-os="android" aria-pressed="${c.os === 'android'}">Android</button></div>
+      <div class="how">${RK.demo(c.os)}<ol>${RK.steps(c.os).map((t) => `<li>${t}</li>`).join('')}</ol></div>
+      <button class="btn ghost" data-go="dash">Continua nel browser</button></main>`,
+  mount: (screen, root, c, x) => {
+    if (c.reduce) return
+    const n = root.querySelector('#ndl')
+    // Lancetta: alla prima apertura fa il giro di prova, poi si posa con inerzia (molla sottosmorzata)
+    if (n && (screen === 'dash' || screen === 'install')) {
+      const to = n.style.transform, from = x.fromKm ? `rotate(${ang((x.fromKm - RK.data.oilAt) / RK.data.oilEvery)}deg)` : 'rotate(-135deg)'
+      if (!x.fromKm && !x.done) {
+        n.animate([{ transform: 'rotate(-135deg)' }, { transform: 'rotate(139deg)' }], { duration: 520, easing: 'cubic-bezier(.3,0,.2,1)' }).finished
+          .then(() => n.animate([{ transform: 'rotate(139deg)' }, { transform: to }], RK.spring(90, 8)))
+      } else n.animate([{ transform: from }, { transform: to }], RK.spring(90, 8))
+      if (x.fromKm) {
+        const old = String(x.fromKm).padStart(6, '0')
+        root.querySelectorAll('.dg i').forEach((d, k) => {
+          const a = +old[k], b = +d.dataset.d
+          if (a !== b) d.animate([{ transform: `translateY(${(a - b) * 100}%)` }, { transform: 'none' }], { duration: 520 + k * 60, easing: 'cubic-bezier(.2,.8,.2,1)' })
+        })
+        const big = root.querySelector('#big')
+        big?.animate([{ opacity: .3, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' })
+      }
+    }
+    if (x.done) {
+      const r = root.querySelector(`#r-${x.done}`) || root
+      r.querySelectorAll('.md .needle').forEach((m) => m.animate([{ transform: 'rotate(135deg)' }, { transform: m.style.transform }], RK.spring(120, 9)))
+      if (r !== root) r.animate([{ transform: 'scale(.98)' }, { transform: 'none' }], RK.spring(400, 18))
+    }
+    if (screen === 'maint' && !x.done) root.querySelectorAll('.view:last-child .md .needle').forEach((m, k) => m.animate([{ transform: 'rotate(-135deg)' }, { transform: m.style.transform }], { ...RK.spring(110, 10), delay: 60 + k * 45 }))
+  },
+  onStep: (input, step, reduce) => { if (!reduce) input.animate([{ transform: `translateY(${step > 0 ? -6 : 6}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], RK.spring(600, 30)) },
+}
+RK.boot()
+}
+</script>
+</body>
+</html>
