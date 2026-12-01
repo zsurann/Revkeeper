@@ -7,7 +7,7 @@ import { useBackLayer } from './historyLayers'
 import { dur, ease, spring } from './motion'
 
 // Classi dei controlli: un solo posto per forme, colori e stati
-const base = 'inline-flex items-center justify-center gap-2 font-semibold select-none disabled:opacity-40 disabled:pointer-events-none transition-[background-color,box-shadow,color,transform] duration-[var(--duration-fast)] active:scale-[0.97] hitbox'
+const base = 'inline-flex items-center justify-center gap-2 font-semibold select-none disabled:opacity-40 disabled:pointer-events-none transition-[background-color,box-shadow,color,transform,translate,scale] duration-[var(--duration-fast)] [@media(hover:hover)]:hover:-translate-y-px active:translate-y-0 active:scale-[0.97] hitbox'
 export const btn = {
   primary: `${base} h-12 rounded-full bg-lime px-6 text-[15px] text-black shadow-[inset_0_-2px_0_rgb(0_0_0/0.12),0_6px_20px_-6px_rgb(170_210_0/0.7)] hover:bg-[#C8F52A]`,
   ink: `${base} h-12 rounded-full bg-ink px-6 text-[15px] text-bg hover:opacity-90`,
@@ -19,7 +19,7 @@ export const btn = {
 export const primary = btn.primary
 export const secondary = btn.secondary
 export const ghost = btn.ghost
-export const field = 'w-full min-w-0 h-12 rounded-md bg-sunken px-3.5 text-[16px] text-ink placeholder:text-ink-3 ring-1 ring-ink-3/80 transition-shadow duration-[var(--duration-fast)] focus:outline-none focus:ring-2 focus:ring-ink focus:bg-surface dark:focus:ring-lime disabled:opacity-50'
+export const field = 'w-full min-w-0 h-12 rounded-md bg-sunken px-3.5 text-[16px] text-ink placeholder:text-ink-3 ring-1 ring-ink-3/80 transition-shadow duration-[var(--duration-fast)] focus:outline-2 focus:outline-offset-0 focus:outline-ink focus:bg-surface dark:focus:outline-lime disabled:opacity-50'
 export const area = field.replace('h-12', 'min-h-24 py-3')
 export const card = 'rounded-lg bg-surface shadow-1 ring-1 ring-line'
 export const link = 'hitbox inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-ink'

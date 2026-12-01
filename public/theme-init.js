@@ -6,6 +6,8 @@
     var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
     var root = document.documentElement
     if (dark) root.classList.add('dark')
+    // Ingresso della presentazione: la pagina lo dichiara prima del primo disegno
+    root.classList.add('m-enter')
     root.style.colorScheme = dark ? 'dark' : 'light'
     var meta = document.querySelector('meta[name="theme-color"]')
     if (meta) meta.setAttribute('content', dark ? '#0B0D10' : '#F4F5F7')
